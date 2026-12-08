@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>课例 3：三角函数 y = A sin(ωx + φ) 三滑块横向控制变量程序</title>
+  <style>
+    :root {
+      --primary: #1B365D;
+      --accent: #C53030;
+      --bg: #F4F6FA;
+      --card: #FFFFFF;
+      --border: #DCE3EE;
+      --text: #1E293B;
+      --muted: #5B6B82;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .topbar {
+      background: var(--primary);
+      color: #fff;
+      padding: 13px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .back-link {
+      color: #fff;
+      text-decoration: none;
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.28);
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+    .topbar h1 { margin: 0; font-size: 1.12rem; }
+    .container { max-width: 1120px; margin: 18px auto 28px; padding: 0 16px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+      overflow: hidden;
+    }
+    .card-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .title-txt { font-weight: 700; color: var(--primary); font-size: 1rem; font-variant-numeric: tabular-nums; }
+    .canvas-wrap { width: 100%; aspect-ratio: 16 / 8.6; min-height: 320px; background: #fff; }
+    canvas { display: block; width: 100%; height: 100%; }
+    .sliders-grid {
+      padding: 16px 18px;
+      border-top: 1px solid var(--border);
+      background: #FAFCFF;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    .slider-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+    .slider-card input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer; }
+    .mini-reset {
+      border: 1px solid var(--border);
+      background: #F8FAFD;
+      color: var(--muted);
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 0.74rem;
+      cursor: pointer;
+    }
+    .mini-reset:hover { background: #EDF2F8; color: var(--primary); }
+    .bottom-bar {
+      padding: 12px 18px 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.85rem;
+      color: #574314;
+      background: #FFFDF7;
+    }
+    .reset-all {
+      border: 1px solid var(--primary);
+      background: var(--primary);
+      color: #fff;
+      border-radius: 8px;
+      padding: 6px 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    @media (max-width: 820px) {
+      .sliders-grid { grid-template-columns: 1fr; }
+      .canvas-wrap { aspect-ratio: 4 / 3; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <a class="back-link" href="./index.html">← 返回目录</a>
+      <h1>课例 3：三角函数 y = A sin(ωx + φ) 三滑块横向控制变量</h1>
+    </div>
+    <span style="font-size:0.8rem;opacity:0.86;">灰虚线：参照 y = sin x · 蓝实线：y = A sin(ωx + φ)</span>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <div class="card-head">
+        <div id="titleTxt" class="title-txt">A = 1.0,  ω = 1.0,  φ = 0.00π（请结合刻度自算周期与平移量）</div>
+        <button id="btnResetAll" class="reset-all" type="button">全部复位 (1, 1, 0)</button>
+      </div>
+      <div class="canvas-wrap"><canvas id="plot"></canvas></div>
+
+      <div class="sliders-grid">
+        <div class="slider-card">
+          <div class="slider-head">
+            <span>参数 A = <span id="valA">1.0</span></span>
+            <button class="mini-reset" id="rstA" type="button">复位 1.0</button>
+          </div>
+          <input id="sA" type="range" min="0.2" max="3.0" step="0.1" value="1.0" />
+          <div style="display:flex;justify-content:space-between;font-size:0.75rem;color:var(--muted);margin-top:4px;"><span>0.2</span><span>1.0</span><span>3.0</span></div>
+        </div>
+
+        <div class="slider-card">
+          <div class="slider-head">
+            <span>参数 ω = <span id="valW">1.0</span></span>
+            <button class="mini-reset" id="rstW" type="button">复位 1.0</button>
+          </div>
+          <input id="sW" type="range" min="0.2" max="3.0" step="0.1" value="1.0" />
+          <div style="display:flex;justify-content:space-between;font-size:0.75rem;color:var(--muted);margin-top:4px;"><span>0.2</span><span>1.0</span><span>3.0</span></div>
+        </div>
+
+        <div class="slider-card">
+          <div class="slider-head">
+            <span>参数 φ = <span id="valP">0.00π</span></span>
+            <button class="mini-reset" id="rstP" type="button">复位 0</button>
+          </div>
+          <input id="sP" type="range" min="-12" max="12" step="1" value="0" />
+          <div style="display:flex;justify-content:space-between;font-size:0.75rem;color:var(--muted);margin-top:4px;"><span>-π</span><span>0</span><span>+π</span></div>
+        </div>
+      </div>
+
+      <div class="bottom-bar">
+        <span>🔍 <strong>控制变量探究：</strong>先固定其中两个参数，仅变动第三个参数，观察图像最高点、相邻波峰间距及首次零点位置的变化规律；特别对比 <strong>ω = 2, φ = π/2</strong> 时实际平移量是 π/2 还是 π/4？</span>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById("plot");
+      const ctx = canvas.getContext("2d");
+      const sA = document.getElementById("sA");
+      const sW = document.getElementById("sW");
+      const sP = document.getElementById("sP");
+      const valA = document.getElementById("valA");
+      const valW = document.getElementById("valW");
+      const valP = document.getElementById("valP");
+      const titleTxt = document.getElementById("titleTxt");
+
+      let A = 1.0, w = 1.0, phiStep = 0;
+      let W = 900, H = 460;
+      const xMin = 0, xMax = 4 * Math.PI, yMin = -3.6, yMax = 3.6;
+      const pad = { left: 46, right: 24, top: 20, bottom: 36 };
+      const tickLabels = ["0", "π/2", "π", "3π/2", "2π", "5π/2", "3π", "7π/2", "4π"];
+
+      function toX(x) { return pad.left + ((x - xMin) / (xMax - xMin)) * (W - pad.left - pad.right); }
+      function toY(y) { return H - pad.bottom - ((y - yMin) / (yMax - yMin)) * (H - pad.top - pad.bottom); }
+
+      function resize() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = Math.max(300, Math.floor(rect.width));
+        H = Math.max(260, Math.floor(rect.height));
+        canvas.width = W * dpr;
+        canvas.height = H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        draw();
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, W, H);
+        const phi = (phiStep * Math.PI) / 12;
+
+        ctx.save();
+        ctx.strokeStyle = "#E8EEF6";
+        ctx.lineWidth = 1;
+        for (let k = 0; k <= 8; k++) {
+          const sx = toX((k * Math.PI) / 2);
+          ctx.beginPath(); ctx.moveTo(sx, pad.top); ctx.lineTo(sx, H - pad.bottom); ctx.stroke();
+        }
+        for (let gy = -3; gy <= 3; gy++) {
+          const sy = toY(gy);
+          ctx.beginPath(); ctx.moveTo(pad.left, sy); ctx.lineTo(W - pad.right, sy); ctx.stroke();
+        }
+
+        ctx.strokeStyle = "#64748B";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(pad.left, toY(0)); ctx.lineTo(W - pad.right, toY(0)); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(pad.left, pad.top); ctx.lineTo(pad.left, H - pad.bottom); ctx.stroke();
+
+        ctx.fillStyle = "#475569";
+        ctx.font = "12px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        for (let k = 0; k <= 8; k++) {
+          ctx.fillText(tickLabels[k], toX((k * Math.PI) / 2), H - pad.bottom + 8);
+        }
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        for (let gy = -3; gy <= 3; gy++) {
+          ctx.fillText(String(gy), pad.left - 8, toY(gy));
+        }
+        ctx.restore();
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(pad.left, pad.top, W - pad.left - pad.right, H - pad.top - pad.bottom);
+        ctx.clip();
+
+        ctx.strokeStyle = "#94A3B8";
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([6, 5]);
+        ctx.beginPath();
+        for (let i = 0; i <= 600; i++) {
+          const x = (i / 600) * xMax;
+          const sx = toX(x), sy = toY(Math.sin(x));
+          if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.strokeStyle = "#1B365D";
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        for (let i = 0; i <= 600; i++) {
+          const x = (i / 600) * xMax;
+          const sx = toX(x), sy = toY(A * Math.sin(w * x + phi));
+          if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function update() {
+        A = parseFloat(sA.value);
+        w = parseFloat(sW.value);
+        phiStep = parseInt(sP.value, 10);
+        const phiPi = (phiStep / 12).toFixed(2);
+        valA.textContent = A.toFixed(1);
+        valW.textContent = w.toFixed(1);
+        valP.textContent = `${phiPi}π`;
+        titleTxt.textContent = `A = ${A.toFixed(1)},  ω = ${w.toFixed(1)},  φ = ${phiPi}π（请结合刻度自算周期与平移量）`;
+        draw();
+      }
+
+      [sA, sW, sP].forEach((el) => el.addEventListener("input", update));
+      document.getElementById("rstA").addEventListener("click", () => { sA.value = "1.0"; update(); });
+      document.getElementById("rstW").addEventListener("click", () => { sW.value = "1.0"; update(); });
+      document.getElementById("rstP").addEventListener("click", () => { sP.value = "0"; update(); });
+      document.getElementById("btnResetAll").addEventListener("click", () => { sA.value = "1.0"; sW.value = "1.0"; sP.value = "0"; update(); });
+      window.addEventListener("resize", resize);
+      update();
+      resize();
+    })();
+  </script>
+</body>
+</html>

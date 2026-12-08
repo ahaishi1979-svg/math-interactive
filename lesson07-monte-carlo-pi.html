@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>课例 7：蒙特卡洛随机投点估算圆周率与收敛曲线</title>
+  <style>
+    :root {
+      --primary: #1B365D;
+      --blue: #2B6CB0;
+      --accent: #C53030;
+      --bg: #F4F6FA;
+      --card: #FFFFFF;
+      --border: #DCE3EE;
+      --text: #1E293B;
+      --muted: #5B6B82;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .topbar {
+      background: var(--primary);
+      color: #fff;
+      padding: 13px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .back-link {
+      color: #fff;
+      text-decoration: none;
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.28);
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+    .topbar h1 { margin: 0; font-size: 1.12rem; }
+    .container { max-width: 1160px; margin: 18px auto 28px; padding: 0 16px; display: grid; gap: 16px; }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      box-shadow: 0 2px 10px rgba(15,23,42,0.04);
+    }
+    .stat-label { font-size: 0.8rem; color: var(--muted); }
+    .stat-val { font-size: 1.45rem; font-weight: 800; color: var(--primary); font-variant-numeric: tabular-nums; margin-top: 2px; }
+    .plots-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+      overflow: hidden;
+    }
+    .card-head {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 700;
+      color: var(--primary);
+      font-size: 0.94rem;
+    }
+    .canvas-sq { width: 100%; aspect-ratio: 1 / 1; max-height: 440px; }
+    .canvas-rect { width: 100%; aspect-ratio: 1.25 / 1; max-height: 440px; }
+    canvas { display: block; width: 100%; height: 100%; }
+    .action-bar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: center;
+    }
+    .btn {
+      border: 1px solid var(--primary);
+      background: var(--primary);
+      color: #fff;
+      border-radius: 10px;
+      padding: 9px 18px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn:hover { opacity: 0.92; }
+    .btn-ghost { background: #fff; color: var(--primary); border-color: var(--border); }
+    .btn-ghost:hover { background: #EDF2F8; }
+    .btn-danger { background: #fff; color: var(--accent); border-color: #FECACA; }
+    .btn-danger:hover { background: #FEF2F2; }
+    @media (max-width: 860px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .plots-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <a class="back-link" href="./index.html">← 返回目录</a>
+      <h1>课例 7：蒙特卡洛随机投点估算圆周率与收敛曲线</h1>
+    </div>
+    <span style="font-size:0.8rem;opacity:0.86;">蓝点：x² + y² ≤ 1（圆内）· 红点：圆外 · 4 × 圆内比例 ≈ π</span>
+  </header>
+
+  <main class="container">
+    <section class="stats-grid">
+      <div class="stat-card"><div class="stat-label">累计投点数 N</div><div id="sN" class="stat-val">0</div></div>
+      <div class="stat-card"><div class="stat-label">落入单位圆内点数</div><div id="sIn" class="stat-val" style="color:var(--blue)">0</div></div>
+      <div class="stat-card"><div class="stat-label">圆周率估计值 π̂</div><div id="sPi" class="stat-val">--</div></div>
+      <div class="stat-card"><div class="stat-label">相对误差</div><div id="sErr" class="stat-val" style="color:var(--accent)">--</div></div>
+    </section>
+
+    <section class="plots-grid">
+      <div class="card">
+        <div class="card-head">随机投点区域 [-1, 1] × [-1, 1]</div>
+        <div class="canvas-sq"><canvas id="cDots"></canvas></div>
+      </div>
+      <div class="card">
+        <div id="convHead" class="card-head">收敛曲线（红虚线：真实值 π ≈ 3.14159）</div>
+        <div class="canvas-rect"><canvas id="cConv"></canvas></div>
+      </div>
+    </section>
+
+    <section class="action-bar">
+      <button class="btn" id="b100" type="button">撒 100 点</button>
+      <button class="btn" id="b1000" type="button">撒 1,000 点</button>
+      <button class="btn" id="b10000" type="button">撒 10,000 点</button>
+      <button class="btn btn-ghost" id="bAuto" type="button">▶ 连续抛撒动画</button>
+      <button class="btn btn-danger" id="bReset" type="button">重置清空</button>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const cDots = document.getElementById("cDots");
+      const ctxD = cDots.getContext("2d");
+      const cConv = document.getElementById("cConv");
+      const ctxC = cConv.getContext("2d");
+      const sN = document.getElementById("sN");
+      const sIn = document.getElementById("sIn");
+      const sPi = document.getElementById("sPi");
+      const sErr = document.getElementById("sErr");
+      const convHead = document.getElementById("convHead");
+      const bAuto = document.getElementById("bAuto");
+
+      let total = 0;
+      let inside = 0;
+      const sampleDots = [];
+      const history = [];
+      let autoRunning = false;
+
+      let wd = 400, hd = 400, wc = 500, hc = 400;
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const r1 = cDots.parentElement.getBoundingClientRect();
+        wd = Math.max(260, Math.floor(r1.width));
+        hd = Math.max(260, Math.floor(r1.height));
+        cDots.width = wd * dpr; cDots.height = hd * dpr;
+        ctxD.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const r2 = cConv.parentElement.getBoundingClientRect();
+        wc = Math.max(280, Math.floor(r2.width));
+        hc = Math.max(260, Math.floor(r2.height));
+        cConv.width = wc * dpr; cConv.height = hc * dpr;
+        ctxC.setTransform(dpr, 0, 0, dpr, 0, 0);
+        redraw();
+      }
+
+      function addPoints(k) {
+        const recordEvery = k >= 5000 ? 50 : k >= 500 ? 10 : 1;
+        for (let i = 1; i <= k; i++) {
+          const x = Math.random() * 2 - 1;
+          const y = Math.random() * 2 - 1;
+          const isIn = x * x + y * y <= 1.0;
+          total++;
+          if (isIn) inside++;
+          if (sampleDots.length < 6000) {
+            sampleDots.push([x, y, isIn]);
+          } else if (Math.random() < 6000 / total) {
+            const idx = Math.floor(Math.random() * 6000);
+            sampleDots[idx] = [x, y, isIn];
+          }
+          if (i % recordEvery === 0 || i === k) {
+            history.push({ n: total, pi: (4 * inside) / total });
+          }
+        }
+        if (history.length > 2000) {
+          const stride = Math.ceil(history.length / 1200);
+          const compact = [];
+          for (let i = 0; i < history.length; i += stride) compact.push(history[i]);
+          if (compact[compact.length - 1] !== history[history.length - 1]) compact.push(history[history.length - 1]);
+          history.length = 0;
+          history.push(...compact);
+        }
+        redraw();
+      }
+
+      function redraw() {
+        sN.textContent = total.toLocaleString();
+        sIn.textContent = inside.toLocaleString();
+        if (total > 0) {
+          const est = (4 * inside) / total;
+          const err = (Math.abs(est - Math.PI) / Math.PI) * 100;
+          sPi.textContent = est.toFixed(4);
+          sErr.textContent = `${err.toFixed(2)}%`;
+          convHead.textContent = `N = ${total.toLocaleString()} | 估计值 = ${est.toFixed(4)} | 误差 = ${err.toFixed(2)}%`;
+        } else {
+          sPi.textContent = "--";
+          sErr.textContent = "--";
+          convHead.textContent = "收敛曲线（红虚线：真实值 π ≈ 3.14159）";
+        }
+
+        ctxD.clearRect(0, 0, wd, hd);
+        const pad = 26;
+        const size = Math.min(wd, hd) - pad * 2;
+        const ox = (wd - size) / 2;
+        const oy = (hd - size) / 2;
+        const cx = ox + size / 2;
+        const cy = oy + size / 2;
+        const R = size / 2;
+
+        ctxD.fillStyle = "#FAFCFF";
+        ctxD.fillRect(ox, oy, size, size);
+        ctxD.strokeStyle = "#94A3B8";
+        ctxD.lineWidth = 1.4;
+        ctxD.strokeRect(ox, oy, size, size);
+
+        for (let i = 0; i < sampleDots.length; i++) {
+          const [x, y, isIn] = sampleDots[i];
+          ctxD.fillStyle = isIn ? "rgba(43, 108, 176, 0.45)" : "rgba(197, 48, 48, 0.45)";
+          ctxD.fillRect(cx + x * R - 1.5, cy - y * R - 1.5, 3, 3);
+        }
+
+        ctxD.strokeStyle = "#1B365D";
+        ctxD.lineWidth = 2.0;
+        ctxD.beginPath();
+        ctxD.arc(cx, cy, R, 0, Math.PI * 2);
+        ctxD.stroke();
+
+        ctxC.clearRect(0, 0, wc, hc);
+        const cp = { left: 48, right: 18, top: 18, bottom: 34 };
+        const yMin = 2.5, yMax = 3.8;
+        const toCY = (v) => hc - cp.bottom - ((v - yMin) / (yMax - yMin)) * (hc - cp.top - cp.bottom);
+        const maxN = Math.max(100, total);
+        const toCX = (n) => cp.left + (n / maxN) * (wc - cp.left - cp.right);
+
+        ctxC.strokeStyle = "#E8EEF6";
+        ctxC.lineWidth = 1;
+        for (let gy = 2.6; gy <= 3.81; gy += 0.2) {
+          const sy = toCY(gy);
+          ctxC.beginPath(); ctxC.moveTo(cp.left, sy); ctxC.lineTo(wc - cp.right, sy); ctxC.stroke();
+        }
+        ctxC.strokeStyle = "#94A3B8";
+        ctxC.strokeRect(cp.left, cp.top, wc - cp.left - cp.right, hc - cp.top - cp.bottom);
+
+        ctxC.fillStyle = "#64748B";
+        ctxC.font = "11px system-ui, sans-serif";
+        ctxC.textAlign = "right";
+        ctxC.textBaseline = "middle";
+        for (let gy = 2.6; gy <= 3.81; gy += 0.2) {
+          ctxC.fillText(gy.toFixed(1), cp.left - 6, toCY(gy));
+        }
+
+        const piY = toCY(Math.PI);
+        ctxC.save();
+        ctxC.strokeStyle = "#C53030";
+        ctxC.setLineDash([6, 4]);
+        ctxC.lineWidth = 1.6;
+        ctxC.beginPath(); ctxC.moveTo(cp.left, piY); ctxC.lineTo(wc - cp.right, piY); ctxC.stroke();
+        ctxC.fillStyle = "#C53030";
+        ctxC.textAlign = "left";
+        ctxC.fillText("π ≈ 3.1416", cp.left + 8, piY - 10);
+        ctxC.restore();
+
+        if (history.length > 0) {
+          ctxC.save();
+          ctxC.beginPath();
+          ctxC.rect(cp.left, cp.top, wc - cp.left - cp.right, hc - cp.top - cp.bottom);
+          ctxC.clip();
+          ctxC.strokeStyle = "#1B365D";
+          ctxC.lineWidth = 1.8;
+          ctxC.beginPath();
+          history.forEach((pt, idx) => {
+            const sx = toCX(pt.n), sy = toCY(pt.pi);
+            if (idx === 0) ctxC.moveTo(sx, sy); else ctxC.lineTo(sx, sy);
+          });
+          ctxC.stroke();
+          ctxC.restore();
+        }
+      }
+
+      document.getElementById("b100").addEventListener("click", () => addPoints(100));
+      document.getElementById("b1000").addEventListener("click", () => addPoints(1000));
+      document.getElementById("b10000").addEventListener("click", () => addPoints(10000));
+      bAuto.addEventListener("click", () => {
+        autoRunning = !autoRunning;
+        bAuto.textContent = autoRunning ? "⏸ 停止抛撒" : "▶ 连续抛撒动画";
+      });
+      document.getElementById("bReset").addEventListener("click", () => {
+        autoRunning = false;
+        bAuto.textContent = "▶ 连续抛撒动画";
+        total = 0; inside = 0; sampleDots.length = 0; history.length = 0;
+        redraw();
+      });
+
+      function tick() {
+        if (autoRunning) addPoints(80);
+        requestAnimationFrame(tick);
+      }
+
+      window.addEventListener("resize", resize);
+      resize();
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

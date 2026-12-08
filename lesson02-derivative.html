@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>课例 2：导数几何意义——切线斜率与导函数上下双图联动</title>
+  <style>
+    :root {
+      --primary: #1B365D;
+      --accent: #C53030;
+      --green: #2F855A;
+      --bg: #F4F6FA;
+      --card: #FFFFFF;
+      --border: #DCE3EE;
+      --text: #1E293B;
+      --muted: #5B6B82;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .topbar {
+      background: var(--primary);
+      color: #fff;
+      padding: 13px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .back-link {
+      color: #fff;
+      text-decoration: none;
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.28);
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+    .topbar h1 { margin: 0; font-size: 1.12rem; }
+    .container {
+      max-width: 1120px;
+      margin: 18px auto 28px;
+      padding: 0 16px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.8fr) minmax(280px, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+      overflow: hidden;
+    }
+    .info-bar {
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+      background: #F0F5FC;
+      font-weight: 700;
+      color: var(--primary);
+      font-size: 0.94rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .canvas-wrap {
+      width: 100%;
+      aspect-ratio: 4 / 3.2;
+      min-height: 400px;
+      background: #fff;
+      touch-action: none;
+    }
+    canvas { display: block; width: 100%; height: 100%; cursor: ew-resize; }
+    .panel { padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; }
+    .section-title { font-size: 0.9rem; font-weight: 700; color: var(--primary); margin-bottom: 6px; }
+    .slider-row { display: flex; align-items: center; gap: 8px; }
+    input[type="range"] { flex: 1; accent-color: var(--primary); cursor: pointer; }
+    .btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--primary);
+      border-radius: 9px;
+      padding: 8px 12px;
+      font-weight: 700;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+    .btn:hover { background: #EDF2F8; }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-primary:hover { opacity: 0.92; background: var(--primary); }
+    .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .metrics {
+      background: #F8FAFD;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.88rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .m-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 5px 0;
+      border-bottom: 1px dashed #E2E8F0;
+    }
+    .m-row:last-child { border-bottom: none; }
+    .note-box {
+      background: #FFFDF7;
+      border: 1px solid #FDE68A;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 0.84rem;
+      color: #574314;
+    }
+    .note-box ul { margin: 6px 0 0; padding-left: 18px; }
+    .note-box li { margin-bottom: 4px; }
+    @media (max-width: 860px) { .container { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <a class="back-link" href="./index.html">← 返回目录</a>
+      <h1>课例 2：导数几何意义——切线斜率与导函数上下双图联动</h1>
+    </div>
+    <span id="fnBadge" style="font-size:0.84rem;background:rgba(255,255,255,0.16);padding:4px 12px;border-radius:999px;">当前函数：f(x) = x³ - 3x</span>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <div id="infoBar" class="info-bar">切点 x = -1.50 | 函数值 f(x) = 1.13 | 切线斜率 k = f'(x) = 3.75</div>
+      <div class="canvas-wrap"><canvas id="plot"></canvas></div>
+    </section>
+
+    <aside class="card panel">
+      <div>
+        <div class="section-title">1. 拖动切点 x（也可在画布左右拖动）</div>
+        <div class="slider-row">
+          <button id="btnMinus" class="btn" type="button">-0.05</button>
+          <input id="sliderX" type="range" min="-2.2" max="2.2" step="0.05" value="-1.5" />
+          <button id="btnPlus" class="btn" type="button">+0.05</button>
+        </div>
+        <div class="btn-group" style="margin-top:10px;">
+          <button id="btnPlay" class="btn btn-primary" style="flex:1;" type="button">▶ 动画扫描切点</button>
+          <button id="btnReset" class="btn" type="button">重置</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">2. 切换经典反例对比</div>
+        <button id="btnToggleFn" class="btn" style="width:100%;" type="button">切换反例：f(x) = x³ / f(x) = x³ - 3x</button>
+        <div class="btn-group" style="margin-top:8px;">
+          <button class="btn preset-x" data-x="-1" style="flex:1;" type="button">x = -1</button>
+          <button class="btn preset-x" data-x="0" style="flex:1;" type="button">x = 0</button>
+          <button class="btn preset-x" data-x="1" style="flex:1;" type="button">x = 1</button>
+        </div>
+      </div>
+
+      <div class="metrics">
+        <div class="m-row"><span style="color:var(--muted)">切点横坐标 x</span><strong id="mX">-1.50</strong></div>
+        <div class="m-row"><span style="color:var(--muted)">原函数值 f(x)</span><strong id="mY" style="color:var(--primary)">1.13</strong></div>
+        <div class="m-row"><span style="color:var(--muted)">切线斜率 k = f'(x)</span><strong id="mK" style="color:var(--green)">3.75</strong></div>
+      </div>
+
+      <div class="note-box">
+        <strong>🔍 自主探究问题</strong>
+        <ul>
+          <li>观察下图中 <strong>f'(x)</strong> 处于 x 轴上方、穿过 x 轴、位于 x 轴下方时，上图切线倾斜方向分别怎样变化？</li>
+          <li>点击切换反例 <strong>f(x) = x³</strong>，把切点移到 <strong>x = 0</strong> 附近：此时 f'(0) = 0，但图像在 x = 0 两侧发生了什么？</li>
+        </ul>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById("plot");
+      const ctx = canvas.getContext("2d");
+      const sliderX = document.getElementById("sliderX");
+      const infoBar = document.getElementById("infoBar");
+      const fnBadge = document.getElementById("fnBadge");
+      const mX = document.getElementById("mX");
+      const mY = document.getElementById("mY");
+      const mK = document.getElementById("mK");
+      const btnPlay = document.getElementById("btnPlay");
+
+      const state = { x0: -1.5, cubicOnly: false, playing: false, dragging: false };
+      let W = 720, H = 560;
+      const xMin = -2.4, xMax = 2.4;
+      const pad = { left: 52, right: 20, top: 18, bottom: 28, gap: 28 };
+
+      function f(v) { return state.cubicOnly ? v * v * v : v * v * v - 3 * v; }
+      function df(v) { return state.cubicOnly ? 3 * v * v : 3 * v * v - 3; }
+
+      function layout() {
+        const innerH = H - pad.top - pad.bottom - pad.gap;
+        const h1 = innerH * 0.52;
+        const h2 = innerH * 0.48;
+        return { top1: pad.top, h1, top2: pad.top + h1 + pad.gap, h2 };
+      }
+      function toX(x) { return pad.left + ((x - xMin) / (xMax - xMin)) * (W - pad.left - pad.right); }
+      function fromX(sx) { return xMin + ((sx - pad.left) / (W - pad.left - pad.right)) * (xMax - xMin); }
+      function toY1(y, l) { return l.top1 + l.h1 - ((y - (-5.5)) / (5.5 - (-5.5))) * l.h1; }
+      function toY2(y, l) { return l.top2 + l.h2 - ((y - (-4.5)) / (14.0 - (-4.5))) * l.h2; }
+
+      function resize() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = Math.max(300, Math.floor(rect.width));
+        H = Math.max(380, Math.floor(rect.height));
+        canvas.width = W * dpr;
+        canvas.height = H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        draw();
+      }
+
+      function drawPanel(top, h, yMin, yMax, yStep, yLabel, toY) {
+        ctx.save();
+        ctx.strokeStyle = "#DCE3EE";
+        ctx.strokeRect(pad.left, top, W - pad.left - pad.right, h);
+
+        ctx.strokeStyle = "#EEF2F7";
+        ctx.lineWidth = 1;
+        for (let gx = -2; gx <= 2; gx++) {
+          const sx = toX(gx);
+          ctx.beginPath(); ctx.moveTo(sx, top); ctx.lineTo(sx, top + h); ctx.stroke();
+        }
+        for (let gy = Math.ceil(yMin / yStep) * yStep; gy <= yMax; gy += yStep) {
+          const sy = toY(gy);
+          ctx.beginPath(); ctx.moveTo(pad.left, sy); ctx.lineTo(W - pad.right, sy); ctx.stroke();
+        }
+
+        ctx.strokeStyle = "#64748B";
+        ctx.lineWidth = 1.2;
+        const y0 = toY(0);
+        ctx.beginPath(); ctx.moveTo(pad.left, y0); ctx.lineTo(W - pad.right, y0); ctx.stroke();
+        const x0s = toX(0);
+        ctx.beginPath(); ctx.moveTo(x0s, top); ctx.lineTo(x0s, top + h); ctx.stroke();
+
+        ctx.fillStyle = "#64748B";
+        ctx.font = "11px system-ui, sans-serif";
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        for (let gy = Math.ceil(yMin / yStep) * yStep; gy <= yMax; gy += yStep) {
+          ctx.fillText(String(gy), pad.left - 6, toY(gy));
+        }
+        ctx.fillStyle = "#1E293B";
+        ctx.font = "bold 12px Microsoft YaHei, sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText(yLabel, pad.left + 8, top + 14);
+        ctx.restore();
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, W, H);
+        const l = layout();
+        drawPanel(l.top1, l.h1, -5.5, 5.5, 2, state.cubicOnly ? "f(x) = x³" : "f(x) = x³ - 3x", (y) => toY1(y, l));
+        drawPanel(l.top2, l.h2, -4.5, 14.0, 4, state.cubicOnly ? "f'(x) = 3x²" : "f'(x) = 3x² - 3", (y) => toY2(y, l));
+
+        ctx.save();
+        ctx.fillStyle = "#64748B";
+        ctx.font = "11px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        for (let gx = -2; gx <= 2; gx++) {
+          ctx.fillText(String(gx), toX(gx), l.top2 + l.h2 + 6);
+        }
+        ctx.restore();
+
+        const sx0 = toX(state.x0);
+        ctx.save();
+        ctx.strokeStyle = "rgba(197, 48, 48, 0.35)";
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(sx0, l.top1); ctx.lineTo(sx0, l.top2 + l.h2); ctx.stroke();
+        ctx.restore();
+
+        ctx.save();
+        ctx.beginPath(); ctx.rect(pad.left, l.top1, W - pad.left - pad.right, l.h1); ctx.clip();
+        ctx.strokeStyle = "#1B365D";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        for (let i = 0; i <= 300; i++) {
+          const x = xMin + (i / 300) * (xMax - xMin);
+          const sx = toX(x), sy = toY1(f(x), l);
+          if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+        }
+        ctx.stroke();
+
+        const yp = f(state.x0), kp = df(state.x0);
+        ctx.strokeStyle = "#C53030";
+        ctx.lineWidth = 2.0;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        const xL = state.x0 - 0.75, xR = state.x0 + 0.75;
+        ctx.moveTo(toX(xL), toY1(yp + kp * (xL - state.x0), l));
+        ctx.lineTo(toX(xR), toY1(yp + kp * (xR - state.x0), l));
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = "#C53030";
+        ctx.beginPath(); ctx.arc(sx0, toY1(yp, l), 6, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+        ctx.restore();
+
+        ctx.save();
+        ctx.beginPath(); ctx.rect(pad.left, l.top2, W - pad.left - pad.right, l.h2); ctx.clip();
+        ctx.strokeStyle = "#2F855A";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        for (let i = 0; i <= 300; i++) {
+          const x = xMin + (i / 300) * (xMax - xMin);
+          const sx = toX(x), sy = toY2(df(x), l);
+          if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+        }
+        ctx.stroke();
+
+        ctx.fillStyle = "#C53030";
+        ctx.beginPath(); ctx.arc(sx0, toY2(kp, l), 6, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+        ctx.restore();
+      }
+
+      function refresh(xVal) {
+        state.x0 = Math.min(2.2, Math.max(-2.2, Math.round(xVal * 20) / 20));
+        sliderX.value = state.x0.toFixed(2);
+        const yp = f(state.x0), kp = df(state.x0);
+        infoBar.textContent = `切点 x = ${state.x0.toFixed(2)} | 函数值 f(x) = ${yp.toFixed(2)} | 切线斜率 k = f'(x) = ${kp.toFixed(2)}`;
+        fnBadge.textContent = state.cubicOnly ? "当前函数：f(x) = x³（反例）" : "当前函数：f(x) = x³ - 3x";
+        mX.textContent = state.x0.toFixed(2);
+        mY.textContent = yp.toFixed(2);
+        mK.textContent = kp.toFixed(2);
+        draw();
+      }
+
+      sliderX.addEventListener("input", (e) => refresh(parseFloat(e.target.value)));
+      document.getElementById("btnMinus").addEventListener("click", () => refresh(state.x0 - 0.05));
+      document.getElementById("btnPlus").addEventListener("click", () => refresh(state.x0 + 0.05));
+      document.getElementById("btnToggleFn").addEventListener("click", () => {
+        state.cubicOnly = !state.cubicOnly;
+        refresh(state.x0);
+      });
+      document.querySelectorAll(".preset-x").forEach((b) => {
+        b.addEventListener("click", () => refresh(parseFloat(b.dataset.x)));
+      });
+      btnPlay.addEventListener("click", () => {
+        state.playing = !state.playing;
+        btnPlay.textContent = state.playing ? "⏸ 暂停扫描" : "▶ 动画扫描切点";
+      });
+      document.getElementById("btnReset").addEventListener("click", () => {
+        state.playing = false;
+        btnPlay.textContent = "▶ 动画扫描切点";
+        state.cubicOnly = false;
+        refresh(-1.5);
+      });
+
+      function pointerToX(ev) {
+        const rect = canvas.getBoundingClientRect();
+        refresh(fromX(ev.clientX - rect.left));
+      }
+      canvas.addEventListener("pointerdown", (ev) => { state.dragging = true; canvas.setPointerCapture(ev.pointerId); pointerToX(ev); });
+      canvas.addEventListener("pointermove", (ev) => { if (state.dragging) pointerToX(ev); });
+      canvas.addEventListener("pointerup", () => { state.dragging = false; });
+
+      let last = performance.now();
+      function tick(now) {
+        const dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+        if (state.playing && !state.dragging) {
+          let nx = state.x0 + dt * 0.9;
+          if (nx > 2.2) nx = -2.2;
+          state.x0 = nx;
+          const yp = f(state.x0), kp = df(state.x0);
+          sliderX.value = state.x0.toFixed(2);
+          infoBar.textContent = `切点 x = ${state.x0.toFixed(2)} | 函数值 f(x) = ${yp.toFixed(2)} | 切线斜率 k = f'(x) = ${kp.toFixed(2)}`;
+          mX.textContent = state.x0.toFixed(2);
+          mY.textContent = yp.toFixed(2);
+          mK.textContent = kp.toFixed(2);
+          draw();
+        }
+        requestAnimationFrame(tick);
+      }
+
+      window.addEventListener("resize", resize);
+      refresh(-1.5);
+      resize();
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

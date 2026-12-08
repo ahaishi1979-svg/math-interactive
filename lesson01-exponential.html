@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>课例 1：指数函数 y=a^x 与 y=(1/a)^x 滑块对照与数值表</title>
+  <style>
+    :root {
+      --primary: #1B365D;
+      --accent: #C53030;
+      --gold: #C19E60;
+      --bg: #F4F6FA;
+      --card: #FFFFFF;
+      --border: #DCE3EE;
+      --text: #1E293B;
+      --muted: #5B6B82;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .topbar {
+      background: var(--primary);
+      color: #fff;
+      padding: 13px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .back-link {
+      color: #fff;
+      text-decoration: none;
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.28);
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+    .back-link:hover { background: rgba(255,255,255,0.26); }
+    .topbar h1 { margin: 0; font-size: 1.12rem; }
+    .container {
+      max-width: 1180px;
+      margin: 18px auto 28px;
+      padding: 0 16px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.85fr) minmax(290px, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+      overflow: hidden;
+    }
+    .card-head {
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 700;
+      color: var(--primary);
+      font-size: 0.98rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .canvas-wrap {
+      width: 100%;
+      aspect-ratio: 16 / 11;
+      min-height: 340px;
+      background: #fff;
+    }
+    canvas { display: block; width: 100%; height: 100%; }
+    .controls {
+      padding: 14px 18px 18px;
+      border-top: 1px solid var(--border);
+      background: #FAFCFF;
+    }
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .slider-label { font-weight: 700; color: var(--primary); min-width: 96px; font-size: 0.92rem; }
+    input[type="range"] { flex: 1; accent-color: var(--primary); cursor: pointer; }
+    .step-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--primary);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .step-btn:hover { background: #EDF2F8; }
+    .presets { display: flex; flex-wrap: wrap; gap: 6px; }
+    .preset-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .preset-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .panel { padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      font-variant-numeric: tabular-nums;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 8px 6px;
+      text-align: center;
+    }
+    th { background: #EEF3FA; color: var(--primary); font-weight: 700; }
+    tr.highlight td { background: #FFFBEB; font-weight: 700; }
+    .c-blue { color: var(--primary); font-weight: 700; }
+    .c-red { color: var(--accent); font-weight: 700; }
+    .note-box {
+      background: #FFFDF7;
+      border: 1px solid #FDE68A;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 0.84rem;
+      color: #574314;
+    }
+    .note-box ul { margin: 6px 0 0; padding-left: 18px; }
+    .note-box li { margin-bottom: 4px; }
+    .legend {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .swatch { display: inline-block; width: 16px; height: 3px; vertical-align: middle; margin-right: 5px; }
+    @media (max-width: 860px) {
+      .container { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <a class="back-link" href="./index.html">← 返回目录</a>
+      <h1>课例 1：指数函数 y = aˣ 与 y = (1/a)ˣ 滑块对照与数值表</h1>
+    </div>
+    <span style="font-size:0.8rem;opacity:0.86;">不替学生下结论 · 图形与数值同步探究</span>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <div class="card-head">
+        <span id="titleTxt">当前底数 a = 2.0（请自主观察单调性与对称性）</span>
+        <div class="legend">
+          <span><span class="swatch" style="background:#1B365D"></span>y = aˣ</span>
+          <span><span class="swatch" style="background:repeating-linear-gradient(90deg,#C53030 0 5px,transparent 5px 8px)"></span>y = (1/a)ˣ</span>
+          <span><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#C19E60;margin-right:4px;"></span>定点 (0, 1)</span>
+        </div>
+      </div>
+      <div class="canvas-wrap"><canvas id="plot"></canvas></div>
+      <div class="controls">
+        <div class="slider-row">
+          <span class="slider-label">底数 a = <span id="aVal">2.0</span></span>
+          <button class="step-btn" id="btnMinus" type="button">-0.1</button>
+          <input id="sliderA" type="range" min="0.1" max="5.0" step="0.1" value="2.0" />
+          <button class="step-btn" id="btnPlus" type="button">+0.1</button>
+        </div>
+        <div class="presets">
+          <button class="preset-btn" data-a="0.2" type="button">a = 0.2</button>
+          <button class="preset-btn" data-a="0.5" type="button">a = 0.5</button>
+          <button class="preset-btn" data-a="1.0" type="button">a = 1.0 (特例)</button>
+          <button class="preset-btn active" data-a="2.0" type="button">a = 2.0</button>
+          <button class="preset-btn" data-a="3.0" type="button">a = 3.0</button>
+          <button class="preset-btn" data-a="5.0" type="button">a = 5.0</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="card panel">
+      <div style="font-weight:700;color:var(--primary);font-size:0.95rem;">实时函数值对照表</div>
+      <table>
+        <thead>
+          <tr>
+            <th>x</th>
+            <th class="c-blue">aˣ</th>
+            <th class="c-red">(1/a)ˣ</th>
+          </tr>
+        </thead>
+        <tbody id="tblBody"></tbody>
+      </table>
+
+      <div class="note-box">
+        <strong>🔍 自主探究问题</strong>
+        <ul>
+          <li>把底数 <strong>a</strong> 分别调到 <strong>0.5</strong> 和 <strong>2.0</strong>，对比两列数值与两条曲线的位置关系。</li>
+          <li>无论 a 取何值，两条曲线始终经过哪个公共点？</li>
+          <li>当 <strong>a 越过 1.0</strong> 时，两条曲线的变化趋势发生了什么互换？</li>
+        </ul>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById("plot");
+      const ctx = canvas.getContext("2d");
+      const sliderA = document.getElementById("sliderA");
+      const aVal = document.getElementById("aVal");
+      const titleTxt = document.getElementById("titleTxt");
+      const tblBody = document.getElementById("tblBody");
+      const presetBtns = Array.from(document.querySelectorAll(".preset-btn"));
+      const xsSample = [-2, -1, 0, 1, 2, 3];
+
+      let a = 2.0;
+      let W = 700, H = 480;
+      const xMin = -3, xMax = 3, yMin = -0.3, yMax = 8.2;
+      const pad = { left: 46, right: 20, top: 18, bottom: 34 };
+
+      function toX(x) { return pad.left + ((x - xMin) / (xMax - xMin)) * (W - pad.left - pad.right); }
+      function toY(y) { return H - pad.bottom - ((y - yMin) / (yMax - yMin)) * (H - pad.top - pad.bottom); }
+
+      function resize() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = Math.max(300, Math.floor(rect.width));
+        H = Math.max(260, Math.floor(rect.height));
+        canvas.width = W * dpr;
+        canvas.height = H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        draw();
+      }
+
+      function drawCurve(fn, color, dashed, lw) {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lw;
+        if (dashed) ctx.setLineDash([7, 5]);
+        ctx.beginPath();
+        let started = false;
+        const N = 400;
+        for (let i = 0; i <= N; i++) {
+          const x = xMin + (i / N) * (xMax - xMin);
+          const y = fn(x);
+          if (!Number.isFinite(y) || y > yMax + 2 || y < yMin - 1) {
+            started = false;
+            continue;
+          }
+          const sx = toX(x), sy = toY(y);
+          if (!started) { ctx.moveTo(sx, sy); started = true; }
+          else ctx.lineTo(sx, sy);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, W, H);
+        ctx.save();
+        ctx.strokeStyle = "#E8EEF6";
+        ctx.lineWidth = 1;
+        for (let gx = -3; gx <= 3; gx++) {
+          const sx = toX(gx);
+          ctx.beginPath(); ctx.moveTo(sx, pad.top); ctx.lineTo(sx, H - pad.bottom); ctx.stroke();
+        }
+        for (let gy = 0; gy <= 8; gy++) {
+          const sy = toY(gy);
+          ctx.beginPath(); ctx.moveTo(pad.left, sy); ctx.lineTo(W - pad.right, sy); ctx.stroke();
+        }
+        ctx.strokeStyle = "#64748B";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(pad.left, toY(0)); ctx.lineTo(W - pad.right, toY(0)); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(toX(0), pad.top); ctx.lineTo(toX(0), H - pad.bottom); ctx.stroke();
+
+        ctx.fillStyle = "#64748B";
+        ctx.font = "12px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        for (let gx = -3; gx <= 3; gx++) {
+          ctx.fillText(String(gx), toX(gx), toY(0) + 6);
+        }
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        for (let gy = 0; gy <= 8; gy++) {
+          ctx.fillText(String(gy), pad.left - 8, toY(gy));
+        }
+        ctx.restore();
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(pad.left, pad.top, W - pad.left - pad.right, H - pad.top - pad.bottom);
+        ctx.clip();
+        drawCurve((x) => Math.pow(a, x), "#1B365D", false, 2.5);
+        drawCurve((x) => Math.pow(1 / a, x), "#C53030", true, 2.0);
+        ctx.restore();
+
+        const p0x = toX(0), p0y = toY(1);
+        ctx.save();
+        ctx.fillStyle = "#C19E60";
+        ctx.beginPath(); ctx.arc(p0x, p0y, 5.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = "#1E293B";
+        ctx.font = "bold 12px Microsoft YaHei, sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText("(0, 1)", p0x + 9, p0y - 10);
+        ctx.restore();
+      }
+
+      function updateTable() {
+        tblBody.innerHTML = xsSample.map((xv) => {
+          const v1 = Math.pow(a, xv);
+          const v2 = Math.pow(1 / a, xv);
+          const cls = xv === 0 ? ' class="highlight"' : "";
+          const fmt = (v) => (v > 999 ? v.toFixed(1) : v.toFixed(3));
+          return `<tr${cls}><td>${xv}</td><td class="c-blue">${fmt(v1)}</td><td class="c-red">${fmt(v2)}</td></tr>`;
+        }).join("");
+      }
+
+      function setA(val) {
+        a = Math.min(5.0, Math.max(0.1, Math.round(val * 10) / 10));
+        sliderA.value = a.toFixed(1);
+        aVal.textContent = a.toFixed(1);
+        titleTxt.textContent = `当前底数 a = ${a.toFixed(1)}（请自主观察单调性与对称性）`;
+        presetBtns.forEach((b) => b.classList.toggle("active", Math.abs(parseFloat(b.dataset.a) - a) < 0.01));
+        updateTable();
+        draw();
+      }
+
+      sliderA.addEventListener("input", (e) => setA(parseFloat(e.target.value)));
+      document.getElementById("btnMinus").addEventListener("click", () => setA(a - 0.1));
+      document.getElementById("btnPlus").addEventListener("click", () => setA(a + 0.1));
+      presetBtns.forEach((b) => b.addEventListener("click", () => setA(parseFloat(b.dataset.a))));
+      window.addEventListener("resize", resize);
+      setA(2.0);
+      resize();
+    })();
+  </script>
+</body>
+</html>
