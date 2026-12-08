@@ -126,7 +126,8 @@
         const right = [-sa, ca, 0];
         const up = [-se * ca, -se * sa, ce];
 
-        const sc = Math.min(w3, h3) * 0.175;
+        const radius3D = Math.hypot(s2, s2, H / 2);
+        const sc = (Math.min(w3, h3) * 0.41) / Math.max(1.2, radius3D);
         const midZ = H / 2;
         const proj = (pt) => {
           const x = pt[0], y = pt[1], z = pt[2] - midZ;

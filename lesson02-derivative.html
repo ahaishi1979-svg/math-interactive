@@ -167,6 +167,20 @@
         <div class="m-row"><span style="color:var(--muted)">切点横坐标 x</span><strong id="mX">-1.50</strong></div>
         <div class="m-row"><span style="color:var(--muted)">原函数值 f(x)</span><strong id="mY" style="color:var(--primary)">1.13</strong></div>
         <div class="m-row"><span style="color:var(--muted)">切线斜率 k = f'(x)</span><strong id="mK" style="color:var(--green)">3.75</strong></div>
+        <div class="m-row" id="secRow" style="display:none;"><span style="color:var(--muted)">割线斜率 Δy / Δx</span><strong id="mSec" style="color:#D97706">--</strong></div>
+      </div>
+
+      <div style="background:#F8FAFD;border:1px solid var(--border);border-radius:10px;padding:10px 12px;">
+        <label style="display:flex;align-items:center;gap:7px;font-size:0.86rem;font-weight:700;color:var(--primary);cursor:pointer;">
+          <input id="chkSecant" type="checkbox" style="accent-color:#D97706;width:15px;height:15px;" />
+          <span>显示割线逼近（橙线 · 5.1 节导数概念）</span>
+        </label>
+        <div id="secCtrl" style="display:none;margin-top:8px;">
+          <div style="display:flex;justify-content:space-between;font-size:0.82rem;color:var(--muted);margin-bottom:3px;">
+            <span>增量 Δx（拖动趋近 0）</span><strong id="vDx" style="color:#D97706">0.80</strong>
+          </div>
+          <input id="sliderDx" type="range" min="0.02" max="1.50" step="0.02" value="0.80" style="width:100%;accent-color:#D97706;" />
+        </div>
       </div>
 
       <div class="note-box">
@@ -189,9 +203,15 @@
       const mX = document.getElementById("mX");
       const mY = document.getElementById("mY");
       const mK = document.getElementById("mK");
+      const mSec = document.getElementById("mSec");
+      const secRow = document.getElementById("secRow");
+      const chkSecant = document.getElementById("chkSecant");
+      const secCtrl = document.getElementById("secCtrl");
+      const sliderDx = document.getElementById("sliderDx");
+      const vDx = document.getElementById("vDx");
       const btnPlay = document.getElementById("btnPlay");
 
-      const state = { x0: -1.5, cubicOnly: false, playing: false, dragging: false };
+      const state = { x0: -1.5, cubicOnly: false, playing: false, dragging: false, showSecant: false, dx: 0.80 };
       let W = 720, H = 560;
       const xMin = -2.4, xMax = 2.4;
       const pad = { left: 52, right: 20, top: 18, bottom: 28, gap: 28 };
@@ -305,6 +325,22 @@
         ctx.stroke();
         ctx.setLineDash([]);
 
+        if (state.showSecant) {
+          const xq = state.x0 + state.dx, yq = f(xq);
+          const kSec = (yq - yp) / state.dx;
+          ctx.strokeStyle = "#D97706";
+          ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          const sL = state.x0 - 0.5, sR = xq + 0.5;
+          ctx.moveTo(toX(sL), toY1(yp + kSec * (sL - state.x0), l));
+          ctx.lineTo(toX(sR), toY1(yp + kSec * (sR - state.x0), l));
+          ctx.stroke();
+          ctx.fillStyle = "#D97706";
+          ctx.beginPath(); ctx.arc(toX(xq), toY1(yq, l), 5.5, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.8; ctx.stroke();
+          mSec.textContent = kSec.toFixed(3);
+        }
+
         ctx.fillStyle = "#C53030";
         ctx.beginPath(); ctx.arc(sx0, toY1(yp, l), 6, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
@@ -341,6 +377,17 @@
       }
 
       sliderX.addEventListener("input", (e) => refresh(parseFloat(e.target.value)));
+      chkSecant.addEventListener("change", () => {
+        state.showSecant = chkSecant.checked;
+        secCtrl.style.display = state.showSecant ? "block" : "none";
+        secRow.style.display = state.showSecant ? "flex" : "none";
+        draw();
+      });
+      sliderDx.addEventListener("input", (e) => {
+        state.dx = parseFloat(e.target.value);
+        vDx.textContent = state.dx.toFixed(2);
+        draw();
+      });
       document.getElementById("btnMinus").addEventListener("click", () => refresh(state.x0 - 0.05));
       document.getElementById("btnPlus").addEventListener("click", () => refresh(state.x0 + 0.05));
       document.getElementById("btnToggleFn").addEventListener("click", () => {
