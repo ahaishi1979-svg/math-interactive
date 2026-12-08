@@ -21,8 +21,8 @@
     .card{background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:0 4px 16px rgba(15,23,42,.05);overflow:hidden}
     .card-head{padding:11px 16px;border-bottom:1px solid var(--border);font-weight:700;color:var(--primary);font-size:.93rem;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
     .sub-tag{font-size:.78rem;font-weight:600;color:var(--muted)}
-    .canvas-3d{width:100%;aspect-ratio:16/10;min-height:240px;background:#fff}
-    .canvas-2d{width:100%;aspect-ratio:16/8.6;min-height:190px;background:#FAFCFF;border-top:1px dashed var(--border)}
+    .canvas-3d{width:100%;aspect-ratio:16/10.8;min-height:270px;background:#fff}
+    .canvas-2d{width:100%;aspect-ratio:16/8.2;min-height:185px;background:#FAFCFF;border-top:1px dashed var(--border)}
     canvas{display:block;width:100%;height:100%}
     .ctrl{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:15px 18px;display:flex;flex-direction:column;gap:12px}
     .slider-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
@@ -130,12 +130,24 @@
         ctx.restore();
       }
 
+      function get3DMetrics(W, H) {
+        const topPad = 26, botPad = 24, sidePad = 68;
+        const sc = Math.min(
+          (W - sidePad * 2) / (2 * R),
+          (H - topPad - botPad) / (R * (1 + 2 * ELLIPSE_RATIO))
+        );
+        const Rpx = R * sc;
+        const ryR = Rpx * ELLIPSE_RATIO;
+        const cx = W / 2;
+        const baseY = H - botPad - ryR;
+        const topY = baseY - Rpx;
+        return { sc, Rpx, ryR, cx, baseY, topY };
+      }
+
       function drawLeft3D(rSec) {
         const [W, H] = sz.l3;
         ctxL3.clearRect(0, 0, W, H);
-        const sc = Math.min((W - 80) / (2 * R + 0.6), (H - 54) / (R + 1.1));
-        const cx = W / 2, baseY = H - 36;
-        const Rpx = R * sc, ryR = Rpx * ELLIPSE_RATIO;
+        const { sc, Rpx, ryR, cx, baseY } = get3DMetrics(W, H);
         const sliceY = baseY - hVal * sc;
         const rpx = rSec * sc, ryr = rpx * ELLIPSE_RATIO;
 
@@ -165,24 +177,23 @@
         ctxL3.beginPath(); ctxL3.arc(cx, baseY, Rpx, Math.PI, 0, false); ctxL3.stroke();
 
         ctxL3.fillStyle = "#1B365D"; ctxL3.font = "bold 12px Microsoft YaHei,sans-serif";
-        ctxL3.textAlign = "right"; ctxL3.fillText(`h=${hVal.toFixed(2)}`, cx - 6, (baseY + sliceY) / 2 + 4);
+        ctxL3.textAlign = "right";
+        if (hVal > 0.25) ctxL3.fillText(`h=${hVal.toFixed(2)}`, cx - 6, (baseY + sliceY) / 2 + 4);
         ctxL3.fillStyle = "#B91C1C"; ctxL3.textAlign = "left";
-        if (rpx > 14) ctxL3.fillText(`r=${rSec.toFixed(2)}`, cx + rpx / 2 - 12, sliceY - 8);
+        ctxL3.fillText(`r=${rSec.toFixed(2)}`, cx + Rpx + 8, sliceY + 4);
         ctxL3.fillStyle = "#2563EB";
-        ctxL3.fillText(`R=3`, cx + rpx * 0.55 + 6, (baseY + sliceY) / 2 + 12);
+        if (hVal > 0.35 && rpx > 18) ctxL3.fillText("R=3", cx + rpx * 0.52 + 6, (baseY + sliceY) / 2 + 12);
       }
 
       function drawRight3D() {
         const [W, H] = sz.r3;
         ctxR3.clearRect(0, 0, W, H);
-        const sc = Math.min((W - 80) / (2 * R + 0.6), (H - 54) / (R + 1.1));
-        const cx = W / 2, baseY = H - 36, topY = baseY - R * sc;
-        const Rpx = R * sc, ryR = Rpx * ELLIPSE_RATIO;
+        const { sc, Rpx, ryR, cx, baseY, topY } = get3DMetrics(W, H);
         const sliceY = baseY - hVal * sc;
         const innerRpx = hVal * sc, ryIn = innerRpx * ELLIPSE_RATIO;
 
         ctxR3.fillStyle = "rgba(219, 234, 254, 0.30)";
-        ctxR3.fillRect(cx - Rpx, topY, 2 * Rpx, R * sc);
+        ctxR3.fillRect(cx - Rpx, topY, 2 * Rpx, Rpx);
 
         draw3DEllipse(ctxR3, cx, baseY, Rpx, ryR, "#1B365D", 1.9, "rgba(191, 219, 254, 0.22)");
 
@@ -213,7 +224,7 @@
 
         ctxR3.fillStyle = "#0F766E"; ctxR3.font = "bold 12px Microsoft YaHei,sans-serif";
         ctxR3.textAlign = "left";
-        ctxR3.fillText(`内径=${hVal.toFixed(2)}`, cx + 4, sliceY - 8);
+        ctxR3.fillText(`内径=${hVal.toFixed(2)}`, cx + Rpx + 8, sliceY + 4);
       }
 
       function drawLeft2D(rSec, S1) {
