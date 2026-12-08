@@ -3,74 +3,180 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>高中数学交互实验空间 · 以验探理</title>
+  <title>高中数学交互实验空间 · 附录 8 精选核心课例</title>
   <style>
+    :root {
+      --primary: #1B365D;
+      --primary-light: #2B548E;
+      --bg: #F4F6FA;
+      --card: #FFFFFF;
+      --border: #DCE3EE;
+      --text: #1E293B;
+      --muted: #5B6B82;
+    }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
-      background: #F4F6FA;
-      color: #1E293B;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
     }
     header {
-      background: #1B365D;
+      background: linear-gradient(135deg, #1B365D 0%, #274C82 100%);
       color: #fff;
-      padding: 28px 20px;
+      padding: 32px 20px 28px;
       text-align: center;
+      box-shadow: 0 4px 18px rgba(27, 54, 93, 0.18);
     }
-    header h1 { margin: 0 0 8px; font-size: 1.5rem; }
-    header p { margin: 0; opacity: 0.88; font-size: 0.95rem; }
+    header h1 { margin: 0 0 8px; font-size: 1.6rem; letter-spacing: 0.4px; }
+    header p { margin: 0 auto; max-width: 720px; opacity: 0.9; font-size: 0.94rem; }
     main {
-      max-width: 860px;
-      margin: 28px auto;
+      max-width: 1080px;
+      margin: 26px auto 40px;
       padding: 0 16px;
       display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 16px;
     }
     .card {
-      background: #fff;
-      border: 1px solid #DCE3EE;
+      background: var(--card);
+      border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 20px 22px;
+      padding: 18px 20px;
       text-decoration: none;
       color: inherit;
       display: flex;
-      align-items: center;
+      flex-direction: column;
       justify-content: space-between;
-      gap: 16px;
+      gap: 12px;
       box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
-      transition: transform 0.15s, border-color 0.15s;
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
     }
     .card:hover {
       transform: translateY(-2px);
-      border-color: #2B548E;
+      border-color: var(--primary-light);
+      box-shadow: 0 8px 22px rgba(27, 54, 93, 0.11);
     }
-    .card h2 { margin: 0 0 6px; font-size: 1.12rem; color: #1B365D; }
-    .card p { margin: 0; font-size: 0.88rem; color: #5B6B82; }
-    .go {
-      background: #1B365D;
-      color: #fff;
-      padding: 8px 16px;
-      border-radius: 999px;
-      font-size: 0.86rem;
+    .tag-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .tag {
+      display: inline-block;
+      background: #EAF1FB;
+      color: var(--primary);
+      font-size: 0.78rem;
       font-weight: 700;
-      white-space: nowrap;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+    .module-tag { font-size: 0.76rem; color: var(--muted); }
+    .card h2 { margin: 6px 0 6px; font-size: 1.06rem; color: var(--primary); }
+    .card p { margin: 0; font-size: 0.86rem; color: var(--muted); }
+    .card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+    }
+    .go {
+      background: var(--primary);
+      color: #fff;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.8rem;
+      padding: 0 16px 26px;
+    }
+    @media (max-width: 760px) {
+      main { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
   <header>
-    <h1>高中数学交互实验空间</h1>
-    <p>以验探理，以思促学 · 课堂演示与学生自主探究</p>
+    <h1>高中数学交互实验空间（8 大核心课例）</h1>
+    <p>《以验探理，以思促学》配套交互实验 · 恪守“不替学生下结论”标尺，同步呈现动态图形与量化数据，支持教室大屏与手机微信扫码秒开</p>
   </header>
+
   <main>
+    <a class="card" href="./lesson01-exponential.html">
+      <div>
+        <div class="tag-row"><span class="tag">课例 1</span><span class="module-tag">函数与性质</span></div>
+        <h2>指数函数 y = aˣ 与 y = (1/a)ˣ 滑块对照与数值表</h2>
+        <p>动态调节底数 a（0.1 ~ 5.0），同步观察双曲线变化、公共定点 (0, 1) 与实时函数值对照表。</p>
+      </div>
+      <div class="card-foot"><span class="go">进入实验 →</span></div>
+    </a>
+
+    <a class="card" href="./lesson02-derivative.html">
+      <div>
+        <div class="tag-row"><span class="tag">课例 2</span><span class="module-tag">一元函数导数</span></div>
+        <h2>导数几何意义：切线斜率与导函数上下双图联动</h2>
+        <p>拖动切点观察切线斜率与导函数值同步追踪，一键切换 f(x)=x³ 经典反例破除极值迷思。</p>
+      </div>
+      <div class="card-foot"><span class="go">进入实验 →</span></div>
+    </a>
+
+    <a class="card" href="./lesson03-trig-transform.html">
+      <div>
+        <div class="tag-row"><span class="tag">课例 3</span><span class="module-tag">三角函数</span></div>
+        <h2>三角函数 y = A sin(ωx + φ) 三滑块横向控制变量</h2>
+        <p>保留 y = sin x 灰虚线参照与 π/2 刻度，横向独立调节 A、ω、φ 探究伸缩与平移规律。</p>
+      </div>
+      <div class="card-foot"><span class="go">进入实验 →</span></div>
+    </a>
+
     <a class="card" href="./conic-eccentricity.html">
       <div>
-        <h2>课例 4：圆锥曲线统一定义——离心率 e 连续光谱</h2>
-        <p>实时拖动离心率 e 观察椭圆 → 抛物线（e=1 临界相变）→ 双曲线连续演化，支持拖动动点 P 验证 |PF|/|PH| = e。</p>
+        <div class="tag-row"><span class="tag">课例 4</span><span class="module-tag">解析几何</span></div>
+        <h2>圆锥曲线统一定义：离心率 e 连续光谱</h2>
+        <p>拖动 e 观察椭圆 → 抛物线（e=1 临界相变）→ 双曲线连续演化，支持拖动动点 P 实测 |PF|/|PH|。</p>
       </div>
-      <span class="go">进入实验 →</span>
+      <div class="card-foot"><span class="go">进入实验 →</span></div>
+    </a>
+
+    <a class="card" href="./lesson07-monte-carlo-pi.html">
+      <div>
+        <div class="tag-row"><span class="tag">课例 7</span><span class="module-tag">概率与随机模拟</span></div>
+        <h2>蒙特卡洛随机投点估算圆周率与收敛曲线</h2>
+        <p>支持 100 / 1,000 / 10,000 点分批与连续抛撒，实时绘制估计值收敛轨迹与相对误差。</p>
+      </div>
+      <div class="card-foot"><span class="go">进入实验 →</span></div>
+    </a>
+
+    <a class="card" href="./lesson09-bayes-medical.html">
+      <div>
+        <div class="tag-row"><span class="tag">课例 9</span><span class="module-tag">条件概率与贝叶斯</span></div>
+        <h2>贝叶斯疾病检测：自然频数四格表与后验概率联动</h2>
+        <p>三滑块调节患病率 p、灵敏度 q₁ 与假阳性率 q₂，以 10,000 人自然频数直觉化揭示假阳性效应。</p>
+      </div>
+      <div class="card-foot"><span class="go">进入实验 →</span></div>
+    </a>
+
+    <a class="card" href="./lesson10-cobweb-sequence.html">
+      <div>
+        <div class="tag-row"><span class="tag">课例 10</span><span class="module-tag">数列与迭代</span></div>
+        <h2>一阶递推数列蜘蛛网图与三预设切换</h2>
+        <p>内置 √(x+1)、cos(x) 与逻辑斯蒂映射 2.8x(1-x) 三组预设，支持逐步演示与自由更改初值 x₀。</p>
+      </div>
+      <div class="card-foot"><span class="go">进入实验 →</span></div>
+    </a>
+
+    <a class="card" href="./lesson24-linear-regression.html">
+      <div>
+        <div class="tag-row"><span class="tag">课例 24</span><span class="module-tag">统计与回归分析</span></div>
+        <h2>散点图手动调参拟合、残差平方和 SSE 与残差图</h2>
+        <p>手动调节斜率 a 与截距 b 挑战最低 SSE，同步观察残差分布，再一键揭晓最小二乘最优线。</p>
+      </div>
+      <div class="card-foot"><span class="go">进入实验 →</span></div>
     </a>
   </main>
+
+  <footer>
+    纯静态单文件架构 · 零外部依赖 · 托管于 GitHub Pages
+  </footer>
 </body>
 </html>

@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>课例 9：贝叶斯疾病检测三滑块自然频数与后验概率联动</title>
+  <style>
+    :root {
+      --primary: #1B365D;
+      --accent: #C53030;
+      --amber: #D97706;
+      --teal: #0F766E;
+      --bg: #F4F6FA;
+      --card: #FFFFFF;
+      --border: #DCE3EE;
+      --text: #1E293B;
+      --muted: #5B6B82;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .topbar {
+      background: var(--primary);
+      color: #fff;
+      padding: 13px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .back-link {
+      color: #fff;
+      text-decoration: none;
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.28);
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+    .topbar h1 { margin: 0; font-size: 1.12rem; }
+    .container { max-width: 1120px; margin: 18px auto 28px; padding: 0 16px; display: grid; gap: 16px; }
+    .hero-formula {
+      background: #EEF4FC;
+      border: 1px solid #C8DAF2;
+      border-radius: 14px;
+      padding: 16px 20px;
+      text-align: center;
+    }
+    .hero-sub { font-size: 0.9rem; color: var(--muted); }
+    .hero-main {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--primary);
+      margin-top: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+    .hero-pct { color: var(--accent); font-size: 1.65rem; }
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+      padding: 18px;
+    }
+    .section-title { font-weight: 700; color: var(--primary); margin: 0 0 12px; font-size: 0.96rem; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+      font-variant-numeric: tabular-nums;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 12px 8px;
+      text-align: center;
+    }
+    th { background: #EEF3FA; color: var(--primary); font-weight: 700; }
+    .cell-tp { background: #FEE2E2; color: #991B1B; font-weight: 800; }
+    .cell-fp { background: #FEF3C7; color: #92400E; font-weight: 800; }
+    .cell-sum { background: #F8FAFD; font-weight: 700; }
+    .bar-wrap { margin-top: 16px; }
+    .bar-label { font-size: 0.84rem; color: var(--muted); margin-bottom: 6px; display: flex; justify-content: space-between; }
+    .stacked-bar {
+      height: 28px;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      background: #E2E8F0;
+    }
+    .seg-tp { background: #C53030; color: #fff; font-size: 0.78rem; font-weight: 700; display: flex; align-items: center; justify-content: center; transition: width 0.15s; white-space: nowrap; overflow: hidden; }
+    .seg-fp { background: #F59E0B; color: #fff; font-size: 0.78rem; font-weight: 700; display: flex; align-items: center; justify-content: center; transition: width 0.15s; white-space: nowrap; overflow: hidden; }
+    .slider-block { margin-bottom: 14px; }
+    .slider-head { display: flex; justify-content: space-between; font-size: 0.88rem; font-weight: 700; margin-bottom: 4px; }
+    input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer; }
+    .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+    .preset-btn {
+      border: 1px solid var(--border);
+      background: #F8FAFD;
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .preset-btn:hover { background: #EAF1FB; border-color: var(--primary); }
+    .note-box {
+      margin-top: 14px;
+      background: #FFFDF7;
+      border: 1px solid #FDE68A;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 0.84rem;
+      color: #574314;
+    }
+    @media (max-width: 860px) { .main-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <a class="back-link" href="./index.html">← 返回目录</a>
+      <h1>课例 9：贝叶斯疾病检测——自然频数与后验概率联动</h1>
+    </div>
+    <span style="font-size:0.8rem;opacity:0.86;">以 10,000 人自然频数直觉化理解条件概率</span>
+  </header>
+
+  <main class="container">
+    <section class="hero-formula">
+      <div id="paramLine" class="hero-sub">10,000 人自然频数四格表（患病率 p = 0.010, 灵敏度 q₁ = 0.95, 假阳性率 q₂ = 0.05）</div>
+      <div id="formulaLine" class="hero-main">P(患病 | 检测阳性) = 95.0 / (95.0 + 495.0) = <span class="hero-pct">16.10%</span></div>
+    </section>
+
+    <section class="main-grid">
+      <div class="card">
+        <div class="section-title">10,000 人自然频数四格表</div>
+        <table>
+          <thead>
+            <tr>
+              <th>真实状态</th>
+              <th>检测阳性 (+)</th>
+              <th>检测阴性 (-)</th>
+              <th>行合计</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>患病</strong></td>
+              <td id="cTP" class="cell-tp">95.0 人</td>
+              <td id="cFN">5.0 人</td>
+              <td id="cSick" class="cell-sum">100.0 人</td>
+            </tr>
+            <tr>
+              <td><strong>未患病</strong></td>
+              <td id="cFP" class="cell-fp">495.0 人</td>
+              <td id="cTN">9405.0 人</td>
+              <td id="cWell" class="cell-sum">9900.0 人</td>
+            </tr>
+            <tr class="cell-sum">
+              <td>合计</td>
+              <td id="cPos">590.0 人</td>
+              <td id="cNeg">9410.0 人</td>
+              <td>10000 人</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="bar-wrap">
+          <div class="bar-label">
+            <span>所有「检测阳性」人群构成对比</span>
+            <span id="barText">真阳性 95.0 人 vs 假阳性 495.0 人</span>
+          </div>
+          <div class="stacked-bar">
+            <div id="segTP" class="seg-tp" style="width:16.1%">真阳性</div>
+            <div id="segFP" class="seg-fp" style="width:83.9%">假阳性</div>
+          </div>
+        </div>
+
+        <div class="note-box">
+          <strong>🔍 自主探究问题：</strong>在灵敏度高达 95%、假阳性率仅 5% 的情况下，为什么默认场景下检测阳性者中真正患病的比例却只有约 16%？尝试拖动 <strong>患病率 p</strong> 或 <strong>假阳性率 q₂</strong>，观察哪一个参数对后验概率的影响最剧烈？
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">三参数控制滑块</div>
+
+        <div class="slider-block">
+          <div class="slider-head">
+            <span>患病率 p（先验概率）</span>
+            <span id="vP" style="color:var(--primary)">0.010 (1.0%)</span>
+          </div>
+          <input id="sP" type="range" min="0.001" max="0.300" step="0.001" value="0.010" />
+        </div>
+
+        <div class="slider-block">
+          <div class="slider-head">
+            <span>灵敏度 q₁ = P(阳性 | 患病)</span>
+            <span id="vQ1" style="color:var(--teal)">0.95 (95%)</span>
+          </div>
+          <input id="sQ1" type="range" min="0.70" max="0.99" step="0.01" value="0.95" />
+        </div>
+
+        <div class="slider-block">
+          <div class="slider-head">
+            <span>假阳性率 q₂ = P(阳性 | 未患病)</span>
+            <span id="vQ2" style="color:var(--amber)">0.05 (5%)</span>
+          </div>
+          <input id="sQ2" type="range" min="0.01" max="0.25" step="0.01" value="0.05" />
+        </div>
+
+        <div class="section-title" style="margin-top:16px;">典型情境预设</div>
+        <div class="presets">
+          <button class="preset-btn" data-p="0.010" data-q1="0.95" data-q2="0.05" type="button">默认：罕见病初筛 (p=1%)</button>
+          <button class="preset-btn" data-p="0.002" data-q1="0.98" data-q2="0.02" type="button">极罕见病 (p=0.2%)</button>
+          <button class="preset-btn" data-p="0.161" data-q1="0.95" data-q2="0.05" type="button">阳性后二次复检 (p=16.1%)</button>
+          <button class="preset-btn" data-p="0.250" data-q1="0.95" data-q2="0.05" type="button">高危门诊人群 (p=25%)</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const sP = document.getElementById("sP");
+      const sQ1 = document.getElementById("sQ1");
+      const sQ2 = document.getElementById("sQ2");
+      const vP = document.getElementById("vP");
+      const vQ1 = document.getElementById("vQ1");
+      const vQ2 = document.getElementById("vQ2");
+      const paramLine = document.getElementById("paramLine");
+      const formulaLine = document.getElementById("formulaLine");
+
+      const cTP = document.getElementById("cTP");
+      const cFN = document.getElementById("cFN");
+      const cFP = document.getElementById("cFP");
+      const cTN = document.getElementById("cTN");
+      const cSick = document.getElementById("cSick");
+      const cWell = document.getElementById("cWell");
+      const cPos = document.getElementById("cPos");
+      const cNeg = document.getElementById("cNeg");
+      const barText = document.getElementById("barText");
+      const segTP = document.getElementById("segTP");
+      const segFP = document.getElementById("segFP");
+
+      function render() {
+        const p = parseFloat(sP.value);
+        const q1 = parseFloat(sQ1.value);
+        const q2 = parseFloat(sQ2.value);
+
+        vP.textContent = `${p.toFixed(3)} (${(p * 100).toFixed(1)}%)`;
+        vQ1.textContent = `${q1.toFixed(2)} (${Math.round(q1 * 100)}%)`;
+        vQ2.textContent = `${q2.toFixed(2)} (${Math.round(q2 * 100)}%)`;
+
+        const tp = 10000 * p * q1;
+        const fn = 10000 * p * (1 - q1);
+        const fp = 10000 * (1 - p) * q2;
+        const tn = 10000 * (1 - p) * (1 - q2);
+        const post = tp / (tp + fp);
+        const postPct = post * 100;
+
+        cTP.textContent = `${tp.toFixed(1)} 人`;
+        cFN.textContent = `${fn.toFixed(1)} 人`;
+        cFP.textContent = `${fp.toFixed(1)} 人`;
+        cTN.textContent = `${tn.toFixed(1)} 人`;
+        cSick.textContent = `${(tp + fn).toFixed(1)} 人`;
+        cWell.textContent = `${(fp + tn).toFixed(1)} 人`;
+        cPos.textContent = `${(tp + fp).toFixed(1)} 人`;
+        cNeg.textContent = `${(fn + tn).toFixed(1)} 人`;
+
+        paramLine.textContent = `10,000 人自然频数四格表（p = ${p.toFixed(3)}, q₁ = ${q1.toFixed(2)}, q₂ = ${q2.toFixed(2)}）`;
+        formulaLine.innerHTML = `P(患病 | 检测阳性) = ${tp.toFixed(1)} / (${tp.toFixed(1)} + ${fp.toFixed(1)}) = <span class="hero-pct">${postPct.toFixed(2)}%</span>`;
+
+        barText.textContent = `真阳性 ${tp.toFixed(1)} 人 vs 假阳性 ${fp.toFixed(1)} 人`;
+        segTP.style.width = `${postPct.toFixed(2)}%`;
+        segFP.style.width = `${(100 - postPct).toFixed(2)}%`;
+        segTP.textContent = postPct >= 14 ? `真阳性 ${postPct.toFixed(1)}%` : "";
+        segFP.textContent = (100 - postPct) >= 14 ? `假阳性 ${(100 - postPct).toFixed(1)}%` : "";
+      }
+
+      [sP, sQ1, sQ2].forEach((el) => el.addEventListener("input", render));
+      document.querySelectorAll(".preset-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          sP.value = btn.dataset.p;
+          sQ1.value = btn.dataset.q1;
+          sQ2.value = btn.dataset.q2;
+          render();
+        });
+      });
+      render();
+    })();
+  </script>
+</body>
+</html>
