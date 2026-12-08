@@ -12,20 +12,27 @@
     .topbar-left{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
     .back-link{color:#fff;text-decoration:none;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.28);padding:4px 11px;border-radius:999px;font-size:.82rem;font-weight:600}
     .topbar h1{margin:0;font-size:1.1rem}
-    .container{max-width:1140px;margin:18px auto 28px;padding:0 16px;display:grid;grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr);gap:18px;align-items:start}
+    .container{max-width:1160px;margin:18px auto 28px;padding:0 16px;display:grid;grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr);gap:18px;align-items:start}
     .card{background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:0 4px 16px rgba(15,23,42,.05);overflow:hidden}
-    .card-head{padding:12px 18px;border-bottom:1px solid var(--border);font-weight:700;color:var(--primary);font-size:.96rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
-    .canvas-wrap{width:100%;aspect-ratio:1/1;max-height:540px;background:#FAFCFF;touch-action:none}
+    .card-head{padding:12px 18px;border-bottom:1px solid var(--border);font-weight:700;color:var(--primary);font-size:.95rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+    .canvas-wrap{width:100%;aspect-ratio:1/1;max-height:550px;background:#FFFFFF;touch-action:none}
     canvas{display:block;width:100%;height:100%;cursor:grab}
     canvas:active{cursor:grabbing}
-    .panel{padding:16px 18px;display:flex;flex-direction:column;gap:12px}
-    .section-title{font-weight:700;color:var(--primary);font-size:.9rem;margin-bottom:4px}
+    .canvas-foot{padding:9px 16px;border-top:1px solid var(--border);background:#FAFCFF;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;font-size:.82rem;color:var(--muted)}
+    .view-btns{display:flex;gap:6px;flex-wrap:wrap}
+    .view-btn{border:1px solid var(--border);background:#fff;color:var(--primary);border-radius:7px;padding:4px 10px;font-size:.78rem;font-weight:700;cursor:pointer}
+    .view-btn:hover{background:#EDF2F8}
+    .panel{padding:16px 18px;display:flex;flex-direction:column;gap:13px}
+    .section-title{font-weight:700;color:var(--primary);font-size:.9rem;margin-bottom:5px}
     .presets{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-    .preset-btn{border:1px solid var(--border);background:#F8FAFD;color:var(--text);border-radius:9px;padding:8px 6px;font-size:.82rem;font-weight:700;cursor:pointer}
+    .preset-btn{border:1px solid var(--border);background:#F8FAFD;color:var(--text);border-radius:9px;padding:8px 6px;font-size:.82rem;font-weight:700;cursor:pointer;transition:all .15s}
+    .preset-btn:hover{border-color:#2B548E;background:#EAF1FB}
     .preset-btn.active{background:var(--primary);color:#fff;border-color:var(--primary)}
-    .slider-head{display:flex;justify-content:space-between;font-weight:700;font-size:.86rem;color:var(--primary);margin-bottom:2px}
-    input[type="range"]{width:100%;accent-color:var(--primary);cursor:pointer}
-    .badge-cnt{background:#FEE2E2;color:#991B1B;padding:3px 10px;border-radius:999px;font-size:.84rem;font-weight:800}
+    .slider-head{display:flex;justify-content:space-between;font-weight:700;font-size:.86rem;color:var(--primary);margin-bottom:2px;font-variant-numeric:tabular-nums}
+    input[type="range"]{width:100%;accent-color:var(--primary);cursor:pointer;margin-bottom:6px}
+    .badge-cnt{background:#FEE2E2;color:#991B1B;padding:3px 11px;border-radius:999px;font-size:.84rem;font-weight:800}
+    .toggle-row{display:flex;gap:10px;flex-wrap:wrap}
+    .toggle-item{display:flex;align-items:center;gap:6px;font-size:.83rem;background:#F8FAFD;border:1px solid var(--border);border-radius:8px;padding:6px 10px;cursor:pointer}
     .note-box{background:#FFFDF7;border:1px solid #FDE68A;border-radius:10px;padding:12px 14px;font-size:.84rem;color:#574314}
     @media(max-width:860px){.container{grid-template-columns:1fr}}
   </style>
@@ -36,16 +43,25 @@
       <a class="back-link" href="./index.html">← 返回目录</a>
       <h1>课例 12：立体几何中的截面探究——单位正方体 3D 动态截面</h1>
     </div>
-    <span style="font-size:.8rem;opacity:.86;">鼠标 / 手指在画布上拖拽可自由 360° 旋转 3D 视角</span>
+    <span style="font-size:.8rem;opacity:.88;">正交平行投影 · 实线：可见棱 · 虚线：被遮挡棱</span>
   </header>
 
   <main class="container">
     <section class="card">
       <div class="card-head">
-        <span>正方体三维动态截面（平面 nx·x + ny·y + nz·z = d）</span>
-        <span id="cntBadge" class="badge-cnt">当前交点 / 边数：6</span>
+        <span>标准正方体 ABCD-A₁B₁C₁D₁ 动态截面（nx·x + ny·y + nz·z = d）</span>
+        <span id="cntBadge" class="badge-cnt">当前截面边数：6</span>
       </div>
       <div class="canvas-wrap"><canvas id="stage"></canvas></div>
+      <div class="canvas-foot">
+        <span>提示：拖拽画布可任意角度旋转，实线/虚线随遮挡实时切换</span>
+        <div class="view-btns">
+          <button class="view-btn" id="vStd" type="button">标准斜视</button>
+          <button class="view-btn" id="vFront" type="button">正面视角</button>
+          <button class="view-btn" id="vTop" type="button">俯视视角</button>
+          <button class="view-btn" id="vIso" type="button">正等测</button>
+        </div>
+      </div>
     </section>
 
     <aside class="card panel">
@@ -60,7 +76,7 @@
       </div>
 
       <div>
-        <div class="section-title">2. 自由调节截平面法向量与平移量</div>
+        <div class="section-title">2. 调节截平面法向量与平移量</div>
         <div class="slider-head"><span>法向量 nx</span><span id="vA">1.00</span></div>
         <input id="sA" type="range" min="-1.5" max="1.5" step="0.05" value="1.0" />
         <div class="slider-head"><span>法向量 ny</span><span id="vB">1.00</span></div>
@@ -71,19 +87,24 @@
         <input id="sD" type="range" min="-1.5" max="3.0" step="0.05" value="1.5" />
       </div>
 
+      <div class="toggle-row">
+        <label class="toggle-item"><input id="chkLabels" type="checkbox" checked /><span>显示顶点 A~D₁</span></label>
+        <label class="toggle-item"><input id="chkFaces" type="checkbox" checked /><span>半透明表面立体感</span></label>
+      </div>
+
       <div class="note-box">
-        <strong>🔍 自主探究问题：</strong>依次切换 4 个预设并拖拽旋转观察截面多边形的边数与对边平行关系；尝试微调法向量与平移量，能否截出七边形？为什么正方体截面最多有几条边？
+        <strong>🔍 自主探究问题：</strong>依次切换 4 个预设并拖拽旋转观察：截面多边形落在正方体相对平行面上的两条交线有怎样的位置关系？微调平移量 d，正方体截面最少与最多分别有几条边？
       </div>
     </aside>
   </main>
 
   <script>
     (() => {
-      const canvas = document.getElementById("stage");
-      const ctx = canvas.getContext("2d");
+      const canvas = document.getElementById("stage"), ctx = canvas.getContext("2d");
       const sA = document.getElementById("sA"), sB = document.getElementById("sB"), sC = document.getElementById("sC"), sD = document.getElementById("sD");
       const vA = document.getElementById("vA"), vB = document.getElementById("vB"), vC = document.getElementById("vC"), vD = document.getElementById("vD");
       const cntBadge = document.getElementById("cntBadge");
+      const chkLabels = document.getElementById("chkLabels"), chkFaces = document.getElementById("chkFaces");
       const presetBtns = Array.from(document.querySelectorAll(".preset-btn"));
 
       const PRESETS = [
@@ -93,46 +114,63 @@
         [1.0, 0.8, 0.6, 1.35]
       ];
 
-      const V = [];
-      for (const x of [0, 1]) for (const y of [0, 1]) for (const z of [0, 1]) V.push([x, y, z]);
-      const EDGES = [];
-      for (let i = 0; i < 8; i++) for (let j = i + 1; j < 8; j++) {
-        const diff = Math.abs(V[i][0] - V[j][0]) + Math.abs(V[i][1] - V[j][1]) + Math.abs(V[i][2] - V[j][2]);
-        if (diff === 1) EDGES.push([i, j]);
-      }
+      const V = [
+        [0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0],
+        [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]
+      ];
+      const V_NAMES = ["D", "A", "B", "C", "D₁", "A₁", "B₁", "C₁"];
 
-      let yaw = -0.68, pitch = 0.42, dragging = false, lastX = 0, lastY = 0;
-      let W = 520, H = 520;
+      const FACES = [
+        { idx: [0, 3, 2, 1], n: [0, 0, -1] },
+        { idx: [4, 5, 6, 7], n: [0, 0, 1] },
+        { idx: [1, 2, 6, 5], n: [1, 0, 0] },
+        { idx: [0, 4, 7, 3], n: [-1, 0, 0] },
+        { idx: [2, 3, 7, 6], n: [0, 1, 0] },
+        { idx: [0, 1, 5, 4], n: [0, -1, 0] }
+      ];
+
+      const EDGES = [
+        { a: 0, b: 1, f: [0, 5] }, { a: 1, b: 2, f: [0, 2] }, { a: 2, b: 3, f: [0, 4] }, { a: 3, b: 0, f: [0, 3] },
+        { a: 4, b: 5, f: [1, 5] }, { a: 5, b: 6, f: [1, 2] }, { a: 6, b: 7, f: [1, 4] }, { a: 7, b: 4, f: [1, 3] },
+        { a: 0, b: 4, f: [3, 5] }, { a: 1, b: 5, f: [2, 5] }, { a: 2, b: 6, f: [2, 4] }, { a: 3, b: 7, f: [3, 4] }
+      ];
+
+      let az = 0.56, el = 0.38, dragging = false, lx = 0, ly = 0;
+      let W = 540, H = 540;
 
       function resize() {
-        const rect = canvas.parentElement.getBoundingClientRect();
+        const r = canvas.parentElement.getBoundingClientRect();
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        W = Math.max(280, Math.floor(rect.width));
-        H = Math.max(280, Math.floor(rect.height));
+        W = Math.max(280, Math.floor(r.width)); H = Math.max(280, Math.floor(r.height));
         canvas.width = W * dpr; canvas.height = H * dpr;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         draw();
       }
 
-      function project(pt) {
-        const x = pt[0] - 0.5, y = pt[1] - 0.5, z = pt[2] - 0.5;
-        const cy = Math.cos(yaw), sy = Math.sin(yaw);
-        const cp = Math.cos(pitch), sp = Math.sin(pitch);
-        const x1 = x * cy - y * sy;
-        const y1 = x * sy + y * cy;
-        const y2 = y1 * cp - z * sp;
-        const z2 = y1 * sp + z * cp;
-        const sc = Math.min(W, H) * 0.44;
-        const persp = 4.2 / (4.2 - y2);
-        return { sx: W / 2 + x1 * sc * persp, sy: H / 2 - z2 * sc * persp, depth: y2 };
+      function getBasis() {
+        const ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(el), se = Math.sin(el);
+        const cam = [ce * ca, ce * sa, se];
+        const right = [-sa, ca, 0];
+        const up = [-se * ca, -se * sa, ce];
+        return { cam, right, up };
       }
 
+      function project(pt, basis) {
+        const x = pt[0] - 0.5, y = pt[1] - 0.5, z = pt[2] - 0.5;
+        const sc = Math.min(W, H) * 0.48;
+        const u = x * basis.right[0] + y * basis.right[1] + z * basis.right[2];
+        const v = x * basis.up[0] + y * basis.up[1] + z * basis.up[2];
+        const depth = x * basis.cam[0] + y * basis.cam[1] + z * basis.cam[2];
+        return { sx: W / 2 + u * sc, sy: H / 2 - v * sc, depth };
+      }
+
+      function dot3(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+
       function getSection(nx, ny, nz, d) {
-        const norm = Math.hypot(nx, ny, nz);
-        if (norm < 1e-4) { nx = 1; ny = 0; nz = 0; }
+        if (Math.hypot(nx, ny, nz) < 1e-4) { nx = 1; ny = 0; nz = 0; }
         const pts = [];
-        for (const [i, j] of EDGES) {
-          const p1 = V[i], p2 = V[j];
+        for (const e of EDGES) {
+          const p1 = V[e.a], p2 = V[e.b];
           const f1 = nx * p1[0] + ny * p1[1] + nz * p1[2] - d;
           const f2 = nx * p2[0] + ny * p2[1] + nz * p2[2] - d;
           if (Math.abs(f1) < 1e-7) pts.push([...p1]);
@@ -157,8 +195,8 @@
         u = [u[0] / uLen, u[1] / uLen, u[2] / uLen];
         const v = [nu[1] * u[2] - nu[2] * u[1], nu[2] * u[0] - nu[0] * u[2], nu[0] * u[1] - nu[1] * u[0]];
         uniq.sort((p, q) => {
-          const ap = Math.atan2((p[0]-c[0])*v[0]+(p[1]-c[1])*v[1]+(p[2]-c[2])*v[2], (p[0]-c[0])*u[0]+(p[1]-c[1])*u[1]+(p[2]-c[2])*u[2]);
-          const aq = Math.atan2((q[0]-c[0])*v[0]+(q[1]-c[1])*v[1]+(q[2]-c[2])*v[2], (q[0]-c[0])*u[0]+(q[1]-c[1])*u[1]+(q[2]-c[2])*u[2]);
+          const ap = Math.atan2(dot3([p[0]-c[0], p[1]-c[1], p[2]-c[2]], v), dot3([p[0]-c[0], p[1]-c[1], p[2]-c[2]], u));
+          const aq = Math.atan2(dot3([q[0]-c[0], q[1]-c[1], q[2]-c[2]], v), dot3([q[0]-c[0], q[1]-c[1], q[2]-c[2]], u));
           return ap - aq;
         });
         return uniq;
@@ -169,38 +207,115 @@
         vA.textContent = nx.toFixed(2); vB.textContent = ny.toFixed(2); vC.textContent = nz.toFixed(2); vD.textContent = d.toFixed(2);
 
         ctx.clearRect(0, 0, W, H);
-        const projV = V.map(project);
+        const basis = getBasis();
+        const projV = V.map((p) => project(p, basis));
+        const faceVisible = FACES.map((f) => dot3(f.n, basis.cam) > 1e-6);
 
-        const o = project([0, 0, 0]);
-        [[[1.25, 0, 0], "x", "#94A3B8"], [[0, 1.25, 0], "y", "#94A3B8"], [[0, 0, 1.25], "z", "#94A3B8"]].forEach(([pt, lbl, col]) => {
-          const p = project(pt);
-          ctx.strokeStyle = col; ctx.lineWidth = 1.1; ctx.setLineDash([4, 4]);
-          ctx.beginPath(); ctx.moveTo(o.sx, o.sy); ctx.lineTo(p.sx, p.sy); ctx.stroke(); ctx.setLineDash([]);
-          ctx.fillStyle = "#64748B"; ctx.font = "bold 12px system-ui,sans-serif"; ctx.fillText(lbl, p.sx + 4, p.sy);
-        });
+        if (chkFaces.checked) {
+          FACES.forEach((f, fi) => {
+            if (faceVisible[fi]) return;
+            ctx.fillStyle = "rgba(219, 234, 254, 0.18)";
+            ctx.beginPath();
+            f.idx.forEach((vi, k) => { if (k === 0) ctx.moveTo(projV[vi].sx, projV[vi].sy); else ctx.lineTo(projV[vi].sx, projV[vi].sy); });
+            ctx.closePath(); ctx.fill();
+          });
+        }
 
-        ctx.strokeStyle = "#1B365D"; ctx.lineWidth = 1.8;
-        EDGES.forEach(([i, j]) => {
-          ctx.beginPath(); ctx.moveTo(projV[i].sx, projV[i].sy); ctx.lineTo(projV[j].sx, projV[j].sy); ctx.stroke();
+        ctx.save();
+        ctx.strokeStyle = "rgba(27, 54, 93, 0.45)";
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([7, 5]);
+        EDGES.forEach((e) => {
+          const vis = faceVisible[e.f[0]] || faceVisible[e.f[1]];
+          if (vis) return;
+          ctx.beginPath();
+          ctx.moveTo(projV[e.a].sx, projV[e.a].sy);
+          ctx.lineTo(projV[e.b].sx, projV[e.b].sy);
+          ctx.stroke();
         });
+        ctx.restore();
 
         const poly = getSection(nx, ny, nz, d);
-        cntBadge.textContent = `当前交点 / 边数：${poly.length}`;
+        cntBadge.textContent = `当前截面边数：${poly.length}`;
         if (poly.length >= 3) {
-          const pp = poly.map(project);
-          ctx.fillStyle = "rgba(231, 76, 60, 0.42)";
-          ctx.strokeStyle = "#922B21";
-          ctx.lineWidth = 2.6;
+          const pp = poly.map((p) => project(p, basis));
+          ctx.save();
+          ctx.fillStyle = "rgba(220, 38, 38, 0.34)";
           ctx.beginPath();
           pp.forEach((p, idx) => { if (idx === 0) ctx.moveTo(p.sx, p.sy); else ctx.lineTo(p.sx, p.sy); });
-          ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.closePath(); ctx.fill();
 
-          ctx.fillStyle = "#922B21";
-          pp.forEach((p) => { ctx.beginPath(); ctx.arc(p.sx, p.sy, 4.5, 0, Math.PI * 2); ctx.fill(); });
+          for (let i = 0; i < poly.length; i++) {
+            const p1 = poly[i], p2 = poly[(i + 1) % poly.length];
+            const mid = [(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2, (p1[2] + p2[2]) / 2];
+            let onVisibleFace = false;
+            if (Math.abs(mid[2]) < 1e-4 && faceVisible[0]) onVisibleFace = true;
+            if (Math.abs(mid[2] - 1) < 1e-4 && faceVisible[1]) onVisibleFace = true;
+            if (Math.abs(mid[0] - 1) < 1e-4 && faceVisible[2]) onVisibleFace = true;
+            if (Math.abs(mid[0]) < 1e-4 && faceVisible[3]) onVisibleFace = true;
+            if (Math.abs(mid[1] - 1) < 1e-4 && faceVisible[4]) onVisibleFace = true;
+            if (Math.abs(mid[1]) < 1e-4 && faceVisible[5]) onVisibleFace = true;
+
+            const s1 = pp[i], s2 = pp[(i + 1) % poly.length];
+            ctx.strokeStyle = onVisibleFace ? "#B91C1C" : "rgba(185, 28, 28, 0.58)";
+            ctx.lineWidth = onVisibleFace ? 2.8 : 1.9;
+            ctx.setLineDash(onVisibleFace ? [] : [5, 4]);
+            ctx.beginPath(); ctx.moveTo(s1.sx, s1.sy); ctx.lineTo(s2.sx, s2.sy); ctx.stroke();
+          }
+          ctx.setLineDash([]);
+
+          pp.forEach((p) => {
+            ctx.fillStyle = "#B91C1C";
+            ctx.beginPath(); ctx.arc(p.sx, p.sy, 4.5, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.stroke();
+          });
+          ctx.restore();
+        }
+
+        if (chkFaces.checked) {
+          FACES.forEach((f, fi) => {
+            if (!faceVisible[fi]) return;
+            const shade = 0.05 + 0.09 * Math.max(0, dot3(f.n, basis.cam));
+            ctx.fillStyle = `rgba(147, 197, 253, ${shade.toFixed(3)})`;
+            ctx.beginPath();
+            f.idx.forEach((vi, k) => { if (k === 0) ctx.moveTo(projV[vi].sx, projV[vi].sy); else ctx.lineTo(projV[vi].sx, projV[vi].sy); });
+            ctx.closePath(); ctx.fill();
+          });
+        }
+
+        ctx.save();
+        ctx.strokeStyle = "#1B365D";
+        ctx.lineWidth = 2.3;
+        ctx.lineCap = "round";
+        EDGES.forEach((e) => {
+          const vis = faceVisible[e.f[0]] || faceVisible[e.f[1]];
+          if (!vis) return;
+          ctx.beginPath();
+          ctx.moveTo(projV[e.a].sx, projV[e.a].sy);
+          ctx.lineTo(projV[e.b].sx, projV[e.b].sy);
+          ctx.stroke();
+        });
+        ctx.restore();
+
+        if (chkLabels.checked) {
+          ctx.save();
+          ctx.font = "bold 13px Microsoft YaHei,sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          V.forEach((pt, i) => {
+            const p = projV[i];
+            const dx = (p.sx - W / 2) * 0.11;
+            const dy = (p.sy - H / 2) * 0.11;
+            const isHiddenV = FACES.every((f, fi) => !f.idx.includes(i) || !faceVisible[fi]);
+            ctx.fillStyle = isHiddenV ? "#64748B" : "#1B365D";
+            ctx.fillText(V_NAMES[i], p.sx + dx, p.sy + dy);
+          });
+          ctx.restore();
         }
       }
 
       [sA, sB, sC, sD].forEach((el) => el.addEventListener("input", () => { presetBtns.forEach((b) => b.classList.remove("active")); draw(); }));
+      [chkLabels, chkFaces].forEach((el) => el.addEventListener("change", draw));
       presetBtns.forEach((btn) => btn.addEventListener("click", () => {
         const k = parseInt(btn.dataset.p, 10);
         const [a, b, c, d] = PRESETS[k];
@@ -209,12 +324,17 @@
         draw();
       }));
 
-      canvas.addEventListener("pointerdown", (e) => { dragging = true; lastX = e.clientX; lastY = e.clientY; canvas.setPointerCapture(e.pointerId); });
+      document.getElementById("vStd").addEventListener("click", () => { az = 0.56; el = 0.38; draw(); });
+      document.getElementById("vFront").addEventListener("click", () => { az = 0.20; el = 0.16; draw(); });
+      document.getElementById("vTop").addEventListener("click", () => { az = 0.78; el = 1.15; draw(); });
+      document.getElementById("vIso").addEventListener("click", () => { az = Math.PI / 4; el = Math.atan(1 / Math.SQRT2); draw(); });
+
+      canvas.addEventListener("pointerdown", (e) => { dragging = true; lx = e.clientX; ly = e.clientY; canvas.setPointerCapture(e.pointerId); });
       canvas.addEventListener("pointermove", (e) => {
         if (!dragging) return;
-        yaw += (e.clientX - lastX) * 0.01;
-        pitch = Math.max(-1.3, Math.min(1.3, pitch + (e.clientY - lastY) * 0.01));
-        lastX = e.clientX; lastY = e.clientY;
+        az -= (e.clientX - lx) * 0.01;
+        el = Math.max(-1.35, Math.min(1.35, el + (e.clientY - ly) * 0.01));
+        lx = e.clientX; ly = e.clientY;
         draw();
       });
       canvas.addEventListener("pointerup", () => { dragging = false; });
