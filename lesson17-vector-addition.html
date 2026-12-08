@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>课例 17：从实物力的合成到平面向量运算</title>
+  <style>
+    :root{--primary:#1B365D;--green:#27AE60;--accent:#C53030;--bg:#F4F6FA;--card:#fff;--border:#DCE3EE;--text:#1E293B;--muted:#5B6B82}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+    .topbar{background:var(--primary);color:#fff;padding:13px 22px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+    .topbar-left{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+    .back-link{color:#fff;text-decoration:none;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.28);padding:4px 11px;border-radius:999px;font-size:.82rem;font-weight:600}
+    .topbar h1{margin:0;font-size:1.1rem}
+    .container{max-width:1140px;margin:18px auto 28px;padding:0 16px;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(290px,1fr);gap:18px;align-items:start}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:0 4px 16px rgba(15,23,42,.05);overflow:hidden}
+    .card-head{padding:12px 18px;border-bottom:1px solid var(--border);font-weight:700;color:var(--primary);font-size:.96rem}
+    .canvas-wrap{width:100%;aspect-ratio:4/3;min-height:330px;background:#fff}
+    canvas{display:block;width:100%;height:100%}
+    .panel{padding:16px 18px;display:flex;flex-direction:column;gap:13px}
+    .slider-head{display:flex;justify-content:space-between;font-weight:700;font-size:.9rem;color:var(--primary);margin-bottom:3px}
+    input[type="range"]{width:100%;accent-color:var(--primary);cursor:pointer}
+    .metrics{background:#F8FAFD;border:1px solid var(--border);border-radius:10px;padding:12px 14px;font-size:.88rem;font-variant-numeric:tabular-nums}
+    .m-row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed #E2E8F0}
+    .m-row:last-child{border-bottom:none}
+    .presets{display:flex;gap:6px;flex-wrap:wrap}
+    .preset-btn{border:1px solid var(--border);background:#F8FAFD;color:var(--text);border-radius:8px;padding:5px 10px;font-size:.8rem;font-weight:700;cursor:pointer}
+    .note-box{background:#FFFDF7;border:1px solid #FDE68A;border-radius:10px;padding:12px 14px;font-size:.84rem;color:#574314}
+    @media(max-width:860px){.container{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <a class="back-link" href="./index.html">← 返回目录</a>
+      <h1>课例 17：从实物力的合成到平面向量运算</h1>
+    </div>
+    <span style="font-size:.8rem;opacity:.86;">蓝：向量 a · 绿：向量 b · 红：合向量 a + b</span>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <div class="card-head">平面向量合成动态观测（观察夹角 θ 变化时 |a + b| 的变化规律）</div>
+      <div class="canvas-wrap"><canvas id="plot"></canvas></div>
+    </section>
+
+    <aside class="card panel">
+      <div class="metrics">
+        <div class="m-row"><span style="color:var(--muted)">|a|, |b|, 夹角 θ</span><strong id="mIn">3.0, 4.0, 60°</strong></div>
+        <div class="m-row"><span style="color:var(--muted)">合向量坐标 (a + b)</span><strong id="mCoord" style="color:var(--primary)">(5.00, 3.46)</strong></div>
+        <div class="m-row"><span style="color:var(--muted)">实测模长 |a + b|</span><strong id="mLen" style="color:var(--accent)">6.083</strong></div>
+      </div>
+
+      <div>
+        <div class="slider-head"><span>向量 |a|</span><span id="vA">3.0</span></div>
+        <input id="sA" type="range" min="1.0" max="5.0" step="0.2" value="3.0" />
+      </div>
+      <div>
+        <div class="slider-head"><span>向量 |b|</span><span id="vB">4.0</span></div>
+        <input id="sB" type="range" min="1.0" max="5.0" step="0.2" value="4.0" />
+      </div>
+      <div>
+        <div class="slider-head"><span>夹角 θ (度)</span><span id="vT">60°</span></div>
+        <input id="sT" type="range" min="0" max="180" step="2" value="60" />
+      </div>
+
+      <div class="presets">
+        <button class="preset-btn" data-t="0" type="button">θ = 0°</button>
+        <button class="preset-btn" data-t="60" type="button">θ = 60°</button>
+        <button class="preset-btn" data-t="90" type="button">θ = 90°</button>
+        <button class="preset-btn" data-t="120" type="button">θ = 120°</button>
+        <button class="preset-btn" data-t="180" type="button">θ = 180°</button>
+      </div>
+
+      <div class="note-box">
+        <strong>🔍 自主探究问题：</strong>固定 |a| = 3、|b| = 4，把夹角 θ 从 0° 逐渐拉到 180°，记录 |a + b| 的最大值、最小值及 θ = 90° 时的数值，归纳 |a + b| 与 |a|、|b| 的不等关系。
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById("plot"), ctx = canvas.getContext("2d");
+      const sA = document.getElementById("sA"), sB = document.getElementById("sB"), sT = document.getElementById("sT");
+      const vA = document.getElementById("vA"), vB = document.getElementById("vB"), vT = document.getElementById("vT");
+      const mIn = document.getElementById("mIn"), mCoord = document.getElementById("mCoord"), mLen = document.getElementById("mLen");
+
+      let W = 720, H = 540;
+      const xMin = -6, xMax = 10.5, yMin = -2, yMax = 8.5;
+
+      function resize() {
+        const r = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = Math.max(300, Math.floor(r.width)); H = Math.max(260, Math.floor(r.height));
+        canvas.width = W * dpr; canvas.height = H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        draw();
+      }
+
+      function arrow(x1, y1, x2, y2, col, lw, lbl) {
+        const ang = Math.atan2(y2 - y1, x2 - x1), hl = 11;
+        ctx.save();
+        ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = lw;
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - hl * Math.cos(ang - 0.35), y2 - hl * Math.sin(ang - 0.35));
+        ctx.lineTo(x2 - hl * Math.cos(ang + 0.35), y2 - hl * Math.sin(ang + 0.35));
+        ctx.closePath(); ctx.fill();
+        ctx.font = "bold 13px Microsoft YaHei,sans-serif";
+        ctx.fillText(lbl, x2 + 6, y2 - 6);
+        ctx.restore();
+      }
+
+      function draw() {
+        const f1 = parseFloat(sA.value), f2 = parseFloat(sB.value), deg = parseFloat(sT.value);
+        const rad = (deg * Math.PI) / 180;
+        const ax = f1, ay = 0, bx = f2 * Math.cos(rad), by = f2 * Math.sin(rad);
+        const cx = ax + bx, cy = ay + by, clen = Math.hypot(cx, cy);
+
+        vA.textContent = f1.toFixed(1); vB.textContent = f2.toFixed(1); vT.textContent = `${deg.toFixed(0)}°`;
+        mIn.textContent = `${f1.toFixed(1)}, ${f2.toFixed(1)}, ${deg.toFixed(0)}°`;
+        mCoord.textContent = `(${cx.toFixed(2)}, ${cy.toFixed(2)})`;
+        mLen.textContent = clen.toFixed(3);
+
+        const pad = 34;
+        const sc = Math.min((W - pad * 2) / (xMax - xMin), (H - pad * 2) / (yMax - yMin));
+        const ox = pad + (-xMin) * sc, oy = H - pad - (-yMin) * sc;
+        const toX = (x) => ox + x * sc, toY = (y) => oy - y * sc;
+
+        ctx.clearRect(0, 0, W, H);
+        ctx.strokeStyle = "#E8EEF6"; ctx.lineWidth = 1;
+        for (let g = -6; g <= 10; g++) { ctx.beginPath(); ctx.moveTo(toX(g), pad); ctx.lineTo(toX(g), H - pad); ctx.stroke(); }
+        for (let g = -2; g <= 8; g++) { ctx.beginPath(); ctx.moveTo(pad, toY(g)); ctx.lineTo(W - pad, toY(g)); ctx.stroke(); }
+        ctx.strokeStyle = "#64748B"; ctx.lineWidth = 1.3;
+        ctx.beginPath(); ctx.moveTo(pad, oy); ctx.lineTo(W - pad, oy); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(ox, pad); ctx.lineTo(ox, H - pad); ctx.stroke();
+
+        ctx.strokeStyle = "#94A3B8"; ctx.lineWidth = 1.4; ctx.setLineDash([5, 4]);
+        ctx.beginPath(); ctx.moveTo(toX(ax), toY(ay)); ctx.lineTo(toX(cx), toY(cy)); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(toX(bx), toY(by)); ctx.lineTo(toX(cx), toY(cy)); ctx.stroke();
+        ctx.setLineDash([]);
+
+        arrow(ox, oy, toX(ax), toY(ay), "#1B4F72", 2.8, "a");
+        arrow(ox, oy, toX(bx), toY(by), "#27AE60", 2.8, "b");
+        arrow(ox, oy, toX(cx), toY(cy), "#C53030", 3.2, "a + b");
+      }
+
+      [sA, sB, sT].forEach((el) => el.addEventListener("input", draw));
+      document.querySelectorAll(".preset-btn").forEach((b) => b.addEventListener("click", () => { sT.value = b.dataset.t; draw(); }));
+      window.addEventListener("resize", resize);
+      resize();
+    })();
+  </script>
+</body>
+</html>

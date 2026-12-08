@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>课例 16：单位圆到三角函数与零点二分法</title>
+  <style>
+    :root{--primary:#1B365D;--accent:#C53030;--bg:#F4F6FA;--card:#fff;--border:#DCE3EE;--text:#1E293B;--muted:#5B6B82}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+    .topbar{background:var(--primary);color:#fff;padding:13px 22px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+    .topbar-left{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+    .back-link{color:#fff;text-decoration:none;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.28);padding:4px 11px;border-radius:999px;font-size:.82rem;font-weight:600}
+    .topbar h1{margin:0;font-size:1.1rem}
+    .container{max-width:1220px;margin:18px auto 28px;padding:0 16px;display:grid;gap:16px}
+    .tri-grid{display:grid;grid-template-columns:1fr 1.2fr 1.1fr;gap:14px}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:0 4px 16px rgba(15,23,42,.05);overflow:hidden}
+    .card-head{padding:11px 14px;border-bottom:1px solid var(--border);font-weight:700;color:var(--primary);font-size:.9rem}
+    .canvas-box{width:100%;aspect-ratio:1/1;max-height:360px}
+    canvas{display:block;width:100%;height:100%}
+    .ctrl-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:14px}
+    .ctrl-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 18px}
+    .slider-row{display:flex;align-items:center;gap:10px}
+    input[type="range"]{flex:1;accent-color:var(--primary);cursor:pointer}
+    .btn{border:1px solid var(--primary);background:var(--primary);color:#fff;border-radius:9px;padding:8px 14px;font-weight:700;font-size:.86rem;cursor:pointer}
+    .btn-ghost{background:#fff;color:var(--primary);border-color:var(--border)}
+    .info-line{font-size:.85rem;color:var(--muted);margin-top:8px;font-variant-numeric:tabular-nums}
+    @media(max-width:960px){.tri-grid,.ctrl-grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <a class="back-link" href="./index.html">← 返回目录</a>
+      <h1>课例 16：单位圆到三角函数波形同步 + 零点二分法区间缩半</h1>
+    </div>
+    <span style="font-size:.8rem;opacity:.86;">仅展示投影、波形与端点函数值符号</span>
+  </header>
+
+  <main class="container">
+    <section class="tri-grid">
+      <div class="card">
+        <div class="card-head">① 单位圆动点 P(cos θ, sin θ)</div>
+        <div class="canvas-box"><canvas id="cUnit"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-head">② 同步正弦波形 y = sin θ</div>
+        <div class="canvas-box"><canvas id="cWave"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-head">③ 二分法缩半：g(x) = sin x - 0.5</div>
+        <div class="canvas-box"><canvas id="cBis"></canvas></div>
+      </div>
+    </section>
+
+    <section class="ctrl-grid">
+      <div class="ctrl-card">
+        <div style="font-weight:700;color:var(--primary);margin-bottom:8px;">单位圆旋转角 θ = <span id="vTh">30°</span></div>
+        <div class="slider-row">
+          <input id="sTh" type="range" min="0" max="360" step="2" value="30" />
+          <button id="btnPlay" class="btn" type="button">▶ 旋转</button>
+        </div>
+        <div id="uInfo" class="info-line">cos(30°) = 0.8660 | sin(30°) = 0.5000</div>
+      </div>
+
+      <div class="ctrl-card">
+        <div style="font-weight:700;color:var(--primary);margin-bottom:8px;">二分法迭代操作（在 [0, π/2] 上）</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="btnStep" class="btn" type="button">二分迭代一次</button>
+          <button id="btnReset" class="btn btn-ghost" type="button">重置区间</button>
+        </div>
+        <div id="bInfo" class="info-line">第 0 次迭代 | 区间 [0.0000, 1.5708] | 长度 = 1.5708</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const cUnit = document.getElementById("cUnit"), ctxU = cUnit.getContext("2d");
+      const cWave = document.getElementById("cWave"), ctxW = cWave.getContext("2d");
+      const cBis = document.getElementById("cBis"), ctxB = cBis.getContext("2d");
+      const sTh = document.getElementById("sTh"), vTh = document.getElementById("vTh"), uInfo = document.getElementById("uInfo"), bInfo = document.getElementById("bInfo");
+      const btnPlay = document.getElementById("btnPlay");
+
+      let deg = 30, playing = false;
+      const bis = { a: 0, b: Math.PI / 2, step: 0 };
+      const g = (x) => Math.sin(x) - 0.5;
+      let wu = 300, hu = 300, ww = 360, hw = 300, wb = 330, hb = 300;
+
+      function fit(c, ctx) {
+        const r = c.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(240, Math.floor(r.width)), h = Math.max(240, Math.floor(r.height));
+        c.width = w * dpr; c.height = h * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return [w, h];
+      }
+      function resize() {
+        [wu, hu] = fit(cUnit, ctxU);
+        [ww, hw] = fit(cWave, ctxW);
+        [wb, hb] = fit(cBis, ctxB);
+        drawAll();
+      }
+
+      function drawUnitAndWave() {
+        const rad = (deg * Math.PI) / 180;
+        const cx = Math.cos(rad), cy = Math.sin(rad);
+        vTh.textContent = `${Math.round(deg)}°`;
+        uInfo.textContent = `cos(${Math.round(deg)}°) = ${cx.toFixed(4)} | sin(${Math.round(deg)}°) = ${cy.toFixed(4)}`;
+
+        ctxU.clearRect(0, 0, wu, hu);
+        const R = Math.min(wu, hu) * 0.37, ox = wu / 2, oy = hu / 2;
+        ctxU.strokeStyle = "#CBD5E1"; ctxU.lineWidth = 1;
+        ctxU.beginPath(); ctxU.moveTo(16, oy); ctxU.lineTo(wu - 16, oy); ctxU.stroke();
+        ctxU.beginPath(); ctxU.moveTo(ox, 16); ctxU.lineTo(ox, hu - 16); ctxU.stroke();
+        ctxU.strokeStyle = "#1B4F72"; ctxU.lineWidth = 2;
+        ctxU.beginPath(); ctxU.arc(ox, oy, R, 0, Math.PI * 2); ctxU.stroke();
+
+        const px = ox + cx * R, py = oy - cy * R;
+        ctxU.strokeStyle = "#0F766E"; ctxU.setLineDash([4, 3]); ctxU.lineWidth = 1.5;
+        ctxU.beginPath(); ctxU.moveTo(px, oy); ctxU.lineTo(px, py); ctxU.stroke();
+        ctxU.setLineDash([]);
+        ctxU.strokeStyle = "#C53030"; ctxU.lineWidth = 2.2;
+        ctxU.beginPath(); ctxU.moveTo(ox, oy); ctxU.lineTo(px, py); ctxU.stroke();
+        ctxU.fillStyle = "#C53030";
+        ctxU.beginPath(); ctxU.arc(px, py, 5.5, 0, Math.PI * 2); ctxU.fill();
+
+        ctxW.clearRect(0, 0, ww, hw);
+        const pad = { l: 36, r: 16, t: 20, b: 28 };
+        const toX = (t) => pad.l + (t / (2 * Math.PI)) * (ww - pad.l - pad.r);
+        const toY = (y) => hw - pad.b - ((y + 1.3) / 2.6) * (hw - pad.t - pad.b);
+        ctxW.strokeStyle = "#CBD5E1"; ctxW.lineWidth = 1;
+        ctxW.beginPath(); ctxW.moveTo(pad.l, toY(0)); ctxW.lineTo(ww - pad.r, toY(0)); ctxW.stroke();
+        ctxW.strokeRect(pad.l, pad.t, ww - pad.l - pad.r, hw - pad.t - pad.b);
+
+        ctxW.strokeStyle = "#AED6F1"; ctxW.lineWidth = 1.8;
+        ctxW.beginPath();
+        for (let i = 0; i <= 200; i++) {
+          const t = (i / 200) * 2 * Math.PI;
+          if (i === 0) ctxW.moveTo(toX(t), toY(Math.sin(t))); else ctxW.lineTo(toX(t), toY(Math.sin(t)));
+        }
+        ctxW.stroke();
+
+        ctxW.strokeStyle = "#1B4F72"; ctxW.lineWidth = 2.6;
+        ctxW.beginPath();
+        for (let i = 0; i <= 160; i++) {
+          const t = (i / 160) * rad;
+          if (i === 0) ctxW.moveTo(toX(t), toY(Math.sin(t))); else ctxW.lineTo(toX(t), toY(Math.sin(t)));
+        }
+        ctxW.stroke();
+        ctxW.fillStyle = "#C53030";
+        ctxW.beginPath(); ctxW.arc(toX(rad), toY(cy), 5.5, 0, Math.PI * 2); ctxW.fill();
+      }
+
+      function drawBisection() {
+        ctxB.clearRect(0, 0, wb, hb);
+        const pad = { l: 40, r: 14, t: 20, b: 28 };
+        const toX = (x) => pad.l + (x / (Math.PI / 2)) * (wb - pad.l - pad.r);
+        const toY = (y) => hb - pad.b - ((y + 0.6) / 1.2) * (hb - pad.t - pad.b);
+
+        ctxB.fillStyle = "rgba(249, 231, 159, 0.55)";
+        ctxB.fillRect(toX(bis.a), pad.t, toX(bis.b) - toX(bis.a), hb - pad.t - pad.b);
+
+        ctxB.strokeStyle = "#64748B"; ctxB.lineWidth = 1;
+        ctxB.beginPath(); ctxB.moveTo(pad.l, toY(0)); ctxB.lineTo(wb - pad.r, toY(0)); ctxB.stroke();
+        ctxB.strokeRect(pad.l, pad.t, wb - pad.l - pad.r, hb - pad.t - pad.b);
+
+        ctxB.strokeStyle = "#1B4F72"; ctxB.lineWidth = 2.4;
+        ctxB.beginPath();
+        for (let i = 0; i <= 160; i++) {
+          const x = (i / 160) * (Math.PI / 2);
+          if (i === 0) ctxB.moveTo(toX(x), toY(g(x))); else ctxB.lineTo(toX(x), toY(g(x)));
+        }
+        ctxB.stroke();
+
+        const m = 0.5 * (bis.a + bis.b);
+        ctxB.strokeStyle = "#C53030"; ctxB.setLineDash([5, 4]); ctxB.lineWidth = 1.6;
+        ctxB.beginPath(); ctxB.moveTo(toX(m), pad.t); ctxB.lineTo(toX(m), hb - pad.b); ctxB.stroke();
+        ctxB.setLineDash([]);
+
+        bInfo.textContent = `第 ${bis.step} 次迭代 | 区间 [${bis.a.toFixed(4)}, ${bis.b.toFixed(4)}] | 中点 m=${m.toFixed(4)}, g(m)=${g(m) >= 0 ? "+" : ""}${g(m).toFixed(4)} | 长度=${(bis.b - bis.a).toFixed(4)}`;
+      }
+
+      function drawAll() { drawUnitAndWave(); drawBisection(); }
+
+      sTh.addEventListener("input", (e) => { deg = parseFloat(e.target.value); drawUnitAndWave(); });
+      btnPlay.addEventListener("click", () => { playing = !playing; btnPlay.textContent = playing ? "⏸ 暂停" : "▶ 旋转"; });
+      document.getElementById("btnStep").addEventListener("click", () => {
+        const m = 0.5 * (bis.a + bis.b);
+        if (g(bis.a) * g(m) <= 0) bis.b = m; else bis.a = m;
+        bis.step++;
+        drawBisection();
+      });
+      document.getElementById("btnReset").addEventListener("click", () => { bis.a = 0; bis.b = Math.PI / 2; bis.step = 0; drawBisection(); });
+
+      let last = performance.now();
+      function tick(now) {
+        const dt = Math.min(0.05, (now - last) / 1000); last = now;
+        if (playing) { deg = (deg + dt * 55) % 360; sTh.value = Math.round(deg); drawUnitAndWave(); }
+        requestAnimationFrame(tick);
+      }
+      window.addEventListener("resize", resize);
+      resize();
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

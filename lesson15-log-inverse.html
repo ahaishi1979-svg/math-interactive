@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>课例 15：对数函数与反函数——对称直观与代数互证</title>
+  <style>
+    :root{--primary:#1B365D;--accent:#C53030;--green:#27AE60;--bg:#F4F6FA;--card:#fff;--border:#DCE3EE;--text:#1E293B;--muted:#5B6B82}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+    .topbar{background:var(--primary);color:#fff;padding:13px 22px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+    .topbar-left{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+    .back-link{color:#fff;text-decoration:none;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.28);padding:4px 11px;border-radius:999px;font-size:.82rem;font-weight:600}
+    .topbar h1{margin:0;font-size:1.1rem}
+    .container{max-width:1140px;margin:18px auto 28px;padding:0 16px;display:grid;grid-template-columns:minmax(0,1.65fr) minmax(290px,1fr);gap:18px;align-items:start}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:0 4px 16px rgba(15,23,42,.05);overflow:hidden}
+    .card-head{padding:12px 18px;border-bottom:1px solid var(--border);font-weight:700;color:var(--primary);font-size:.96rem}
+    .canvas-wrap{width:100%;aspect-ratio:1/1;max-height:540px;background:#fff}
+    canvas{display:block;width:100%;height:100%}
+    .panel{padding:16px 18px;display:flex;flex-direction:column;gap:13px}
+    .slider-head{display:flex;justify-content:space-between;font-weight:700;font-size:.9rem;color:var(--primary);margin-bottom:3px}
+    input[type="range"]{width:100%;accent-color:var(--primary);cursor:pointer}
+    .presets{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+    .preset-btn{border:1px solid var(--border);background:#F8FAFD;color:var(--text);border-radius:8px;padding:7px 6px;font-size:.8rem;font-weight:700;cursor:pointer}
+    .preset-btn.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+    .metrics{background:#F8FAFD;border:1px solid var(--border);border-radius:10px;padding:12px 14px;font-size:.88rem;font-variant-numeric:tabular-nums}
+    .m-row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed #E2E8F0}
+    .m-row:last-child{border-bottom:none}
+    .note-box{background:#FFFDF7;border:1px solid #FDE68A;border-radius:10px;padding:12px 14px;font-size:.84rem;color:#574314}
+    @media(max-width:860px){.container{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <a class="back-link" href="./index.html">← 返回目录</a>
+      <h1>课例 15：对数函数与反函数——对称直观与 0 &lt; a &lt; 1 交点探究</h1>
+    </div>
+    <span style="font-size:.8rem;opacity:.86;">蓝线：y = aˣ · 红线：y = logₐx · 灰虚线：y = x</span>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <div class="card-head">同底指对函数图像对照（可拖动底数 a 至 0.04 附近细察）</div>
+      <div class="canvas-wrap"><canvas id="plot"></canvas></div>
+    </section>
+
+    <aside class="card panel">
+      <div class="metrics">
+        <div class="m-row"><span style="color:var(--muted)">当前底数 a</span><strong id="mA">2.00</strong></div>
+        <div class="m-row"><span style="color:var(--muted)">指数曲线点 P(x₀, aˣ⁰)</span><strong id="mP" style="color:var(--primary)">(1.00, 2.00)</strong></div>
+        <div class="m-row"><span style="color:var(--muted)">对数曲线点 Q(aˣ⁰, x₀)</span><strong id="mQ" style="color:var(--accent)">(2.00, 1.00)</strong></div>
+      </div>
+
+      <div>
+        <div class="slider-head"><span>底数 a（0.03 ~ 3.00）</span><span id="vA">2.00</span></div>
+        <input id="sA" type="range" min="0.03" max="3.00" step="0.01" value="2.00" />
+      </div>
+      <div>
+        <div class="slider-head"><span>取点横坐标 x₀</span><span id="vT">1.00</span></div>
+        <input id="sT" type="range" min="-1.50" max="2.00" step="0.05" value="1.00" />
+      </div>
+
+      <div class="presets">
+        <button class="preset-btn active" data-a="2.00" type="button">a = 2.00</button>
+        <button class="preset-btn" data-a="1.44" type="button">a = 1.44 (e¹/ᵉ≈1.445)</button>
+        <button class="preset-btn" data-a="0.50" type="button">a = 0.50</button>
+        <button class="preset-btn" data-a="0.04" type="button">a = 0.04（细察交点！）</button>
+      </div>
+
+      <div class="note-box">
+        <strong>🔍 自主探究问题：</strong>拖动 <strong>x₀</strong> 观察绿线连接的点 P 与点 Q 的坐标互换与位置关系；再点击 <strong>a = 0.04</strong>，仔细数一数蓝红两条曲线一共有几个交点，它们是否都在直线 y = x 上？
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById("plot");
+      const ctx = canvas.getContext("2d");
+      const sA = document.getElementById("sA"), sT = document.getElementById("sT");
+      const vA = document.getElementById("vA"), vT = document.getElementById("vT");
+      const mA = document.getElementById("mA"), mP = document.getElementById("mP"), mQ = document.getElementById("mQ");
+      const presetBtns = Array.from(document.querySelectorAll(".preset-btn"));
+
+      let W = 520, H = 520;
+      const xMin = -2.5, xMax = 4.2, yMin = -2.5, yMax = 4.2;
+
+      function resize() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = Math.max(280, Math.floor(rect.width));
+        H = Math.max(280, Math.floor(rect.height));
+        canvas.width = W * dpr; canvas.height = H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        draw();
+      }
+
+      function draw() {
+        let a = parseFloat(sA.value);
+        if (Math.abs(a - 1.0) < 0.02) a = a >= 1.0 ? 1.02 : 0.98;
+        const x0 = parseFloat(sT.value);
+        const y0 = Math.pow(a, x0);
+
+        vA.textContent = a.toFixed(2); vT.textContent = x0.toFixed(2);
+        mA.textContent = a.toFixed(2);
+        mP.textContent = `(${x0.toFixed(2)}, ${y0.toFixed(2)})`;
+        mQ.textContent = `(${y0.toFixed(2)}, ${x0.toFixed(2)})`;
+
+        const pad = 36, size = Math.min(W, H) - pad * 2;
+        const ox = (W - size) / 2, oy = (H - size) / 2;
+        const toX = (x) => ox + ((x - xMin) / (xMax - xMin)) * size;
+        const toY = (y) => oy + size - ((y - yMin) / (yMax - yMin)) * size;
+
+        ctx.clearRect(0, 0, W, H);
+        ctx.strokeStyle = "#E8EEF6"; ctx.lineWidth = 1;
+        for (let g = -2; g <= 4; g++) {
+          ctx.beginPath(); ctx.moveTo(toX(g), oy); ctx.lineTo(toX(g), oy + size); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(ox, toY(g)); ctx.lineTo(ox + size, toY(g)); ctx.stroke();
+        }
+        ctx.strokeStyle = "#64748B"; ctx.lineWidth = 1.3;
+        ctx.beginPath(); ctx.moveTo(ox, toY(0)); ctx.lineTo(ox + size, toY(0)); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(toX(0), oy); ctx.lineTo(toX(0), oy + size); ctx.stroke();
+        ctx.strokeRect(ox, oy, size, size);
+
+        ctx.fillStyle = "#64748B"; ctx.font = "11px system-ui,sans-serif";
+        ctx.textAlign = "center"; ctx.textBaseline = "top";
+        for (let g = -2; g <= 4; g++) ctx.fillText(String(g), toX(g), oy + size + 5);
+        ctx.textAlign = "right"; ctx.textBaseline = "middle";
+        for (let g = -2; g <= 4; g++) ctx.fillText(String(g), ox - 6, toY(g));
+
+        ctx.save();
+        ctx.beginPath(); ctx.rect(ox, oy, size, size); ctx.clip();
+
+        ctx.strokeStyle = "#7F8C8D"; ctx.lineWidth = 1.4; ctx.setLineDash([6, 5]);
+        ctx.beginPath(); ctx.moveTo(toX(xMin), toY(xMin)); ctx.lineTo(toX(xMax), toY(xMax)); ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.strokeStyle = "#1B4F72"; ctx.lineWidth = 2.4;
+        ctx.beginPath(); let ok = false;
+        for (let i = 0; i <= 400; i++) {
+          const x = xMin + (i / 400) * (xMax - xMin);
+          const y = Math.pow(a, x);
+          if (!Number.isFinite(y) || y > yMax + 3 || y < yMin - 3) { ok = false; continue; }
+          if (!ok) { ctx.moveTo(toX(x), toY(y)); ok = true; } else ctx.lineTo(toX(x), toY(y));
+        }
+        ctx.stroke();
+
+        ctx.strokeStyle = "#C53030"; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ok = false;
+        const lnA = Math.log(a);
+        for (let i = 1; i <= 400; i++) {
+          const x = 0.004 + (i / 400) * (xMax - 0.004);
+          const y = Math.log(x) / lnA;
+          if (!Number.isFinite(y) || y > yMax + 3 || y < yMin - 3) { ok = false; continue; }
+          if (!ok) { ctx.moveTo(toX(x), toY(y)); ok = true; } else ctx.lineTo(toX(x), toY(y));
+        }
+        ctx.stroke();
+
+        ctx.strokeStyle = "#27AE60"; ctx.lineWidth = 1.8; ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(toX(x0), toY(y0)); ctx.lineTo(toX(y0), toY(x0)); ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = "#27AE60";
+        [[x0, y0, "P"], [y0, x0, "Q"]].forEach(([px, py, lbl]) => {
+          ctx.beginPath(); ctx.arc(toX(px), toY(py), 5.5, 0, Math.PI * 2); ctx.fill();
+          ctx.font = "bold 12px Microsoft YaHei,sans-serif"; ctx.textAlign = "left";
+          ctx.fillText(lbl, toX(px) + 7, toY(py) - 7);
+        });
+        ctx.restore();
+      }
+
+      sA.addEventListener("input", () => { presetBtns.forEach((b) => b.classList.remove("active")); draw(); });
+      sT.addEventListener("input", draw);
+      presetBtns.forEach((b) => b.addEventListener("click", () => {
+        sA.value = b.dataset.a;
+        presetBtns.forEach((x) => x.classList.toggle("active", x === b));
+        draw();
+      }));
+      window.addEventListener("resize", resize);
+      resize();
+    })();
+  </script>
+</body>
+</html>

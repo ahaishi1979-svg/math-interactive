@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>课例 13：二次函数——方程到不等式的“三个二次”数形联动</title>
+  <style>
+    :root{--primary:#1B365D;--accent:#C53030;--bg:#F4F6FA;--card:#fff;--border:#DCE3EE;--text:#1E293B;--muted:#5B6B82}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+    .topbar{background:var(--primary);color:#fff;padding:13px 22px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+    .topbar-left{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+    .back-link{color:#fff;text-decoration:none;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.28);padding:4px 11px;border-radius:999px;font-size:.82rem;font-weight:600}
+    .topbar h1{margin:0;font-size:1.1rem}
+    .container{max-width:1140px;margin:18px auto 28px;padding:0 16px;display:grid;grid-template-columns:minmax(0,1.75fr) minmax(290px,1fr);gap:18px;align-items:start}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:0 4px 16px rgba(15,23,42,.05);overflow:hidden}
+    .card-head{padding:12px 18px;border-bottom:1px solid var(--border);font-weight:700;color:var(--primary);font-size:.96rem}
+    .canvas-wrap{width:100%;aspect-ratio:16/11;min-height:330px;background:#fff}
+    canvas{display:block;width:100%;height:100%}
+    .panel{padding:16px 18px;display:flex;flex-direction:column;gap:13px}
+    .slider-head{display:flex;justify-content:space-between;font-weight:700;font-size:.9rem;color:var(--primary);margin-bottom:3px}
+    input[type="range"]{width:100%;accent-color:var(--primary);cursor:pointer}
+    .metrics{background:#F8FAFD;border:1px solid var(--border);border-radius:10px;padding:12px 14px;font-size:.88rem;font-variant-numeric:tabular-nums}
+    .m-row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed #E2E8F0}
+    .m-row:last-child{border-bottom:none}
+    .note-box{background:#FFFDF7;border:1px solid #FDE68A;border-radius:10px;padding:12px 14px;font-size:.84rem;color:#574314}
+    .btn{border:1px solid var(--border);background:#fff;color:var(--primary);border-radius:8px;padding:7px 12px;font-weight:700;cursor:pointer}
+    @media(max-width:860px){.container{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <a class="back-link" href="./index.html">← 返回目录</a>
+      <h1>课例 13：二次函数——方程到不等式的“三个二次”数形联动</h1>
+    </div>
+    <span style="font-size:.8rem;opacity:.86;">浅蓝阴影：y &gt; 0 区域 · 红点：与 x 轴交点</span>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <div id="eqTitle" class="card-head">y = 1.0x² - 2.0x - 3.0（注意观察 a = 0 与 Δ = 0 临界状态）</div>
+      <div class="canvas-wrap"><canvas id="plot"></canvas></div>
+    </section>
+
+    <aside class="card panel">
+      <div class="metrics">
+        <div class="m-row"><span style="color:var(--muted)">系数 (a, b, c)</span><strong id="mABC">(1.0, -2.0, -3.0)</strong></div>
+        <div class="m-row"><span style="color:var(--muted)">判别式 Δ = b² - 4ac</span><strong id="mDelta" style="color:var(--primary)">16.00</strong></div>
+        <div class="m-row"><span style="color:var(--muted)">与 x 轴交点</span><strong id="mRoots" style="color:var(--accent)">x₁=-1.00, x₂=3.00</strong></div>
+      </div>
+
+      <div>
+        <div class="slider-head"><span>二次项系数 a</span><span id="vA">1.0</span></div>
+        <input id="sA" type="range" min="-2.0" max="2.0" step="0.1" value="1.0" />
+      </div>
+      <div>
+        <div class="slider-head"><span>一次项系数 b</span><span id="vB">-2.0</span></div>
+        <input id="sB" type="range" min="-6.0" max="6.0" step="0.2" value="-2.0" />
+      </div>
+      <div>
+        <div class="slider-head"><span>常数项 c</span><span id="vC">-3.0</span></div>
+        <input id="sC" type="range" min="-6.0" max="6.0" step="0.2" value="-3.0" />
+      </div>
+      <button id="btnReset" class="btn" type="button">重置参数 (a=1, b=-2, c=-3)</button>
+
+      <div class="note-box">
+        <strong>🔍 自主探究问题：</strong>依次把 <strong>c</strong> 向上拖动使 Δ 从正变为 0 再变为负，观察浅蓝阴影（y &gt; 0 对应区间）如何随 x 轴交点变化；再把 <strong>a 调到 0 或负值</strong>，对照两种情形的差异。
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById("plot");
+      const ctx = canvas.getContext("2d");
+      const sA = document.getElementById("sA"), sB = document.getElementById("sB"), sC = document.getElementById("sC");
+      const vA = document.getElementById("vA"), vB = document.getElementById("vB"), vC = document.getElementById("vC");
+      const mABC = document.getElementById("mABC"), mDelta = document.getElementById("mDelta"), mRoots = document.getElementById("mRoots"), eqTitle = document.getElementById("eqTitle");
+
+      let W = 720, H = 480;
+      const xMin = -6, xMax = 6, yMin = -8, yMax = 10;
+      const pad = { l: 46, r: 18, t: 18, b: 34 };
+      const toX = (x) => pad.l + ((x - xMin) / (xMax - xMin)) * (W - pad.l - pad.r);
+      const toY = (y) => H - pad.b - ((y - yMin) / (yMax - yMin)) * (H - pad.t - pad.b);
+
+      function resize() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = Math.max(300, Math.floor(rect.width));
+        H = Math.max(260, Math.floor(rect.height));
+        canvas.width = W * dpr; canvas.height = H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        draw();
+      }
+
+      function draw() {
+        const a = parseFloat(sA.value), b = parseFloat(sB.value), c = parseFloat(sC.value);
+        vA.textContent = a.toFixed(1); vB.textContent = b.toFixed(1); vC.textContent = c.toFixed(1);
+        mABC.textContent = `(${a.toFixed(1)}, ${b.toFixed(1)}, ${c.toFixed(1)})`;
+        eqTitle.textContent = `y = ${a.toFixed(1)}x² ${b >= 0 ? "+" : "-"} ${Math.abs(b).toFixed(1)}x ${c >= 0 ? "+" : "-"} ${Math.abs(c).toFixed(1)}（注意观察 a = 0 与 Δ = 0 临界状态）`;
+
+        ctx.clearRect(0, 0, W, H);
+        ctx.strokeStyle = "#E8EEF6"; ctx.lineWidth = 1;
+        for (let gx = -6; gx <= 6; gx++) { ctx.beginPath(); ctx.moveTo(toX(gx), pad.t); ctx.lineTo(toX(gx), H - pad.b); ctx.stroke(); }
+        for (let gy = -8; gy <= 10; gy += 2) { ctx.beginPath(); ctx.moveTo(pad.l, toY(gy)); ctx.lineTo(W - pad.r, toY(gy)); ctx.stroke(); }
+        ctx.strokeStyle = "#475569"; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(pad.l, toY(0)); ctx.lineTo(W - pad.r, toY(0)); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(toX(0), pad.t); ctx.lineTo(toX(0), H - pad.b); ctx.stroke();
+
+        ctx.fillStyle = "#64748B"; ctx.font = "11px system-ui,sans-serif";
+        ctx.textAlign = "center"; ctx.textBaseline = "top";
+        for (let gx = -6; gx <= 6; gx += 2) ctx.fillText(String(gx), toX(gx), toY(0) + 5);
+        ctx.textAlign = "right"; ctx.textBaseline = "middle";
+        for (let gy = -8; gy <= 10; gy += 2) ctx.fillText(String(gy), pad.l - 6, toY(gy));
+
+        ctx.save();
+        ctx.beginPath(); ctx.rect(pad.l, pad.t, W - pad.l - pad.r, H - pad.t - pad.b); ctx.clip();
+
+        const N = 400;
+        ctx.fillStyle = "rgba(174, 214, 241, 0.45)";
+        const y0s = toY(0);
+        for (let i = 0; i < N; i++) {
+          const x1 = xMin + (i / N) * (xMax - xMin);
+          const x2 = xMin + ((i + 1) / N) * (xMax - xMin);
+          const y1 = a * x1 * x1 + b * x1 + c;
+          const y2 = a * x2 * x2 + b * x2 + c;
+          if (y1 > 0 || y2 > 0) {
+            ctx.beginPath();
+            ctx.moveTo(toX(x1), y0s);
+            ctx.lineTo(toX(x1), toY(Math.max(0, y1)));
+            ctx.lineTo(toX(x2), toY(Math.max(0, y2)));
+            ctx.lineTo(toX(x2), y0s);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+
+        ctx.strokeStyle = "#1B4F72"; ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        for (let i = 0; i <= N; i++) {
+          const x = xMin + (i / N) * (xMax - xMin);
+          const y = a * x * x + b * x + c;
+          const sx = toX(x), sy = toY(y);
+          if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+        }
+        ctx.stroke();
+
+        const roots = [];
+        if (Math.abs(a) < 1e-6) {
+          mDelta.textContent = "退化为一次/常函数";
+          if (Math.abs(b) > 1e-6) {
+            const r0 = -c / b;
+            roots.push(r0);
+            mRoots.textContent = `x = ${r0.toFixed(2)}`;
+          } else {
+            mRoots.textContent = "无交点";
+          }
+        } else {
+          const delta = b * b - 4 * a * c;
+          mDelta.textContent = delta.toFixed(2);
+          if (delta > 1e-6) {
+            const x1 = (-b - Math.sqrt(delta)) / (2 * a);
+            const x2 = (-b + Math.sqrt(delta)) / (2 * a);
+            roots.push(x1, x2);
+            mRoots.textContent = `x₁ = ${Math.min(x1, x2).toFixed(2)}, x₂ = ${Math.max(x1, x2).toFixed(2)}`;
+          } else if (Math.abs(delta) <= 1e-6) {
+            const x0 = -b / (2 * a);
+            roots.push(x0);
+            mRoots.textContent = `x₀ = ${x0.toFixed(2)}（重根）`;
+          } else {
+            mRoots.textContent = "无实交点";
+          }
+        }
+
+        ctx.fillStyle = "#C53030";
+        roots.forEach((rx) => {
+          ctx.beginPath(); ctx.arc(toX(rx), y0s, 6, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+        });
+        ctx.restore();
+      }
+
+      [sA, sB, sC].forEach((el) => el.addEventListener("input", draw));
+      document.getElementById("btnReset").addEventListener("click", () => { sA.value = "1.0"; sB.value = "-2.0"; sC.value = "-3.0"; draw(); });
+      window.addEventListener("resize", resize);
+      resize();
+    })();
+  </script>
+</body>
+</html>

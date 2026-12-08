@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>课例 18：向量法的力量——三角形边角关系与向量数量积同步记录仪</title>
+  <style>
+    :root{--primary:#1B365D;--accent:#C53030;--teal:#0F766E;--bg:#F4F6FA;--card:#fff;--border:#DCE3EE;--text:#1E293B;--muted:#5B6B82}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+    .topbar{background:var(--primary);color:#fff;padding:13px 22px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+    .topbar-left{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+    .back-link{color:#fff;text-decoration:none;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.28);padding:4px 11px;border-radius:999px;font-size:.82rem;font-weight:600}
+    .topbar h1{margin:0;font-size:1.1rem}
+    .container{max-width:1140px;margin:18px auto 28px;padding:0 16px;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);gap:18px;align-items:start}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:0 4px 16px rgba(15,23,42,.05);overflow:hidden}
+    .card-head{padding:12px 18px;border-bottom:1px solid var(--border);font-weight:700;color:var(--primary);font-size:.96rem}
+    .canvas-wrap{width:100%;aspect-ratio:4/3;min-height:330px;background:#fff;touch-action:none}
+    canvas{display:block;width:100%;height:100%;cursor:grab}
+    canvas:active{cursor:grabbing}
+    .panel{padding:16px 18px;display:flex;flex-direction:column;gap:13px}
+    .slider-head{display:flex;justify-content:space-between;font-weight:700;font-size:.9rem;color:var(--primary);margin-bottom:3px}
+    input[type="range"]{width:100%;accent-color:var(--primary);cursor:pointer}
+    .metrics{background:#F8FAFD;border:1px solid var(--border);border-radius:10px;padding:12px 14px;font-size:.88rem;font-variant-numeric:tabular-nums}
+    .m-row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed #E2E8F0}
+    .m-row:last-child{border-bottom:none}
+    .note-box{background:#FFFDF7;border:1px solid #FDE68A;border-radius:10px;padding:12px 14px;font-size:.84rem;color:#574314}
+    @media(max-width:860px){.container{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <a class="back-link" href="./index.html">← 返回目录</a>
+      <h1>课例 18：向量法的力量——三角形边角关系与向量数量积同步记录仪</h1>
+    </div>
+    <span style="font-size:.8rem;opacity:.86;">提示：可在画布上直接拖动顶点 C</span>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <div class="card-head">动态 △ABC：固定 A(0, 0)、B(4, 0)，自由移动顶点 C</div>
+      <div class="canvas-wrap"><canvas id="plot"></canvas></div>
+    </section>
+
+    <aside class="card panel">
+      <div class="metrics">
+        <div class="m-row"><span style="color:var(--muted)">三边长 (a, b, c)</span><strong id="mSides">--</strong></div>
+        <div class="m-row"><span style="color:var(--muted)">夹角 ∠A</span><strong id="mAng">--</strong></div>
+        <div class="m-row"><span style="color:var(--muted)">向量数量积 AB · AC</span><strong id="mDot" style="color:var(--teal)">--</strong></div>
+        <div class="m-row"><span style="color:var(--muted)">b² + c² 与 a²</span><strong id="mSq">--</strong></div>
+        <div class="m-row"><span style="color:var(--muted)">差值 (b² + c²) - a²</span><strong id="mDiff" style="color:var(--accent)">--</strong></div>
+      </div>
+
+      <div>
+        <div class="slider-head"><span>顶点 C 横坐标 x</span><span id="vX">2.0</span></div>
+        <input id="sX" type="range" min="-3.0" max="7.0" step="0.1" value="2.0" />
+      </div>
+      <div>
+        <div class="slider-head"><span>顶点 C 纵坐标 y</span><span id="vY">3.0</span></div>
+        <input id="sY" type="range" min="0.5" max="6.0" step="0.1" value="3.0" />
+      </div>
+
+      <div class="note-box">
+        <strong>🔍 自主探究问题：</strong>拖动顶点 C，将表格中的 <strong>数量积 AB · AC</strong> 与 <strong>差值 (b² + c²) - a²</strong> 两行数据反复对比（含锐角、直角、钝角三种情形），你发现了怎样的精确倍数关系？
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById("plot"), ctx = canvas.getContext("2d");
+      const sX = document.getElementById("sX"), sY = document.getElementById("sY");
+      const vX = document.getElementById("vX"), vY = document.getElementById("vY");
+      const mSides = document.getElementById("mSides"), mAng = document.getElementById("mAng"), mDot = document.getElementById("mDot"), mSq = document.getElementById("mSq"), mDiff = document.getElementById("mDiff");
+
+      let cx = 2.0, cy = 3.0, dragging = false, W = 720, H = 540;
+      const xMin = -3.5, xMax = 7.5, yMin = -1.0, yMax = 6.8;
+
+      function getTrans() {
+        const pad = 34;
+        const sc = Math.min((W - pad * 2) / (xMax - xMin), (H - pad * 2) / (yMax - yMin));
+        const ox = pad + (-xMin) * sc, oy = H - pad - (-yMin) * sc;
+        return { sc, ox, oy, toX: (x) => ox + x * sc, toY: (y) => oy - y * sc, fromX: (sx) => (sx - ox) / sc, fromY: (sy) => (oy - sy) / sc };
+      }
+
+      function resize() {
+        const r = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = Math.max(300, Math.floor(r.width)); H = Math.max(260, Math.floor(r.height));
+        canvas.width = W * dpr; canvas.height = H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        draw();
+      }
+
+      function draw() {
+        const t = getTrans();
+        const cLen = 4.0, bLen = Math.hypot(cx, cy), aLen = Math.hypot(cx - 4.0, cy);
+        const dot = 4.0 * cx;
+        const cosA = Math.max(-1, Math.min(1, dot / (cLen * bLen)));
+        const angA = (Math.acos(cosA) * 180) / Math.PI;
+        const diff = bLen * bLen + cLen * cLen - aLen * aLen;
+
+        vX.textContent = cx.toFixed(1); vY.textContent = cy.toFixed(1);
+        sX.value = cx.toFixed(1); sY.value = cy.toFixed(1);
+        mSides.textContent = `a=${aLen.toFixed(2)}, b=${bLen.toFixed(2)}, c=4.00`;
+        mAng.textContent = `${angA.toFixed(1)}°`;
+        mDot.textContent = dot.toFixed(2);
+        mSq.textContent = `${(bLen*bLen+cLen*cLen).toFixed(2)} vs ${(aLen*aLen).toFixed(2)}`;
+        mDiff.textContent = diff.toFixed(2);
+
+        ctx.clearRect(0, 0, W, H);
+        ctx.strokeStyle = "#E8EEF6"; ctx.lineWidth = 1;
+        for (let g = -3; g <= 7; g++) { ctx.beginPath(); ctx.moveTo(t.toX(g), 18); ctx.lineTo(t.toX(g), H - 18); ctx.stroke(); }
+        for (let g = -1; g <= 6; g++) { ctx.beginPath(); ctx.moveTo(18, t.toY(g)); ctx.lineTo(W - 18, t.toY(g)); ctx.stroke(); }
+        ctx.strokeStyle = "#94A3B8"; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(18, t.toY(0)); ctx.lineTo(W - 18, t.toY(0)); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(t.toX(0), 18); ctx.lineTo(t.toX(0), H - 18); ctx.stroke();
+
+        ctx.fillStyle = "rgba(27, 79, 114, 0.08)";
+        ctx.strokeStyle = "#1B4F72"; ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(t.toX(0), t.toY(0)); ctx.lineTo(t.toX(4), t.toY(0)); ctx.lineTo(t.toX(cx), t.toY(cy));
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+
+        [[0, 0, "A(0, 0)", -18, 18], [4, 0, "B(4, 0)", 6, 18], [cx, cy, `C(${cx.toFixed(1)}, ${cy.toFixed(1)})`, 8, -10]].forEach(([px, py, lbl, dx, dy]) => {
+          ctx.fillStyle = "#C53030";
+          ctx.beginPath(); ctx.arc(t.toX(px), t.toY(py), 6, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+          ctx.fillStyle = "#1E293B"; ctx.font = "bold 12px Microsoft YaHei,sans-serif";
+          ctx.fillText(lbl, t.toX(px) + dx, t.toY(py) + dy);
+        });
+      }
+
+      function moveC(ev) {
+        const r = canvas.getBoundingClientRect(), t = getTrans();
+        cx = Math.min(7.0, Math.max(-3.0, Math.round(t.fromX(ev.clientX - r.left) * 10) / 10));
+        cy = Math.min(6.0, Math.max(0.5, Math.round(t.fromY(ev.clientY - r.top) * 10) / 10));
+        draw();
+      }
+      canvas.addEventListener("pointerdown", (e) => { dragging = true; canvas.setPointerCapture(e.pointerId); moveC(e); });
+      canvas.addEventListener("pointermove", (e) => { if (dragging) moveC(e); });
+      canvas.addEventListener("pointerup", () => { dragging = false; });
+      sX.addEventListener("input", (e) => { cx = parseFloat(e.target.value); draw(); });
+      sY.addEventListener("input", (e) => { cy = parseFloat(e.target.value); draw(); });
+      window.addEventListener("resize", resize);
+      resize();
+    })();
+  </script>
+</body>
+</html>
