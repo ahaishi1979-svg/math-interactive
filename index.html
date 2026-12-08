@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>高中数学交互实验空间 · 以验探理</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+      background: #F4F6FA;
+      color: #1E293B;
+    }
+    header {
+      background: #1B365D;
+      color: #fff;
+      padding: 28px 20px;
+      text-align: center;
+    }
+    header h1 { margin: 0 0 8px; font-size: 1.5rem; }
+    header p { margin: 0; opacity: 0.88; font-size: 0.95rem; }
+    main {
+      max-width: 860px;
+      margin: 28px auto;
+      padding: 0 16px;
+      display: grid;
+      gap: 16px;
+    }
+    .card {
+      background: #fff;
+      border: 1px solid #DCE3EE;
+      border-radius: 14px;
+      padding: 20px 22px;
+      text-decoration: none;
+      color: inherit;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+      transition: transform 0.15s, border-color 0.15s;
+    }
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: #2B548E;
+    }
+    .card h2 { margin: 0 0 6px; font-size: 1.12rem; color: #1B365D; }
+    .card p { margin: 0; font-size: 0.88rem; color: #5B6B82; }
+    .go {
+      background: #1B365D;
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>高中数学交互实验空间</h1>
+    <p>以验探理，以思促学 · 课堂演示与学生自主探究</p>
+  </header>
+  <main>
+    <a class="card" href="./conic-eccentricity.html">
+      <div>
+        <h2>课例 4：圆锥曲线统一定义——离心率 e 连续光谱</h2>
+        <p>实时拖动离心率 e 观察椭圆 → 抛物线（e=1 临界相变）→ 双曲线连续演化，支持拖动动点 P 验证 |PF|/|PH| = e。</p>
+      </div>
+      <span class="go">进入实验 →</span>
+    </a>
+  </main>
+</body>
+</html>

@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>课例 4：圆锥曲线统一定义离心率 e 连续光谱</title>
+  <style>
+    :root {
+      --primary: #1B365D;
+      --primary-light: #2B548E;
+      --accent: #C53030;
+      --teal: #0F766E;
+      --amber: #D97706;
+      --bg: #F4F6FA;
+      --card: #FFFFFF;
+      --border: #DCE3EE;
+      --text: #1E293B;
+      --muted: #5B6B82;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .topbar {
+      background: var(--primary);
+      color: #fff;
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 2px 10px rgba(27, 54, 93, 0.16);
+    }
+    .topbar h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+    .topbar .subtitle {
+      font-size: 0.84rem;
+      opacity: 0.88;
+      margin-top: 2px;
+    }
+    .badge-pill {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      white-space: nowrap;
+    }
+
+    .container {
+      max-width: 1240px;
+      margin: 18px auto 28px;
+      padding: 0 16px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.65fr) minmax(310px, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+      overflow: hidden;
+    }
+
+    .canvas-header {
+      padding: 14px 18px 10px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .canvas-title {
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+    .canvas-title.critical {
+      color: var(--amber);
+    }
+    .mode-switch {
+      display: inline-flex;
+      background: #EDF2F8;
+      border-radius: 999px;
+      padding: 3px;
+      gap: 3px;
+    }
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .mode-btn.active {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(27, 54, 93, 0.25);
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      min-height: 360px;
+      background: #FFFFFF;
+      touch-action: none;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+    canvas:active { cursor: grabbing; }
+
+    .canvas-legend {
+      padding: 10px 18px;
+      border-top: 1px solid var(--border);
+      background: #FAFCFF;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      align-items: center;
+      justify-content: space-between;
+    }
+    .legend-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .swatch {
+      width: 16px;
+      height: 3px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+    .swatch.dashed {
+      background: repeating-linear-gradient(90deg, #333 0 5px, transparent 5px 8px);
+    }
+    .dot-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .panel {
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .section-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin: 0 0 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .e-readout {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      background: #F0F5FC;
+      border: 1px solid #D3E1F4;
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 10px;
+    }
+    .e-readout .label {
+      font-size: 0.86rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .e-readout .val {
+      font-size: 1.65rem;
+      font-weight: 800;
+      color: var(--primary);
+      font-variant-numeric: tabular-nums;
+    }
+    .e-readout.critical {
+      background: #FFFBEB;
+      border-color: #FCD34D;
+    }
+    .e-readout.critical .val {
+      color: var(--amber);
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--primary);
+      height: 6px;
+      cursor: pointer;
+    }
+    .step-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--primary);
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .step-btn:hover { background: #EDF2F8; }
+
+    .spectrum-bar {
+      height: 8px;
+      border-radius: 999px;
+      margin: 8px 0 4px;
+      background: linear-gradient(90deg, #2563EB 0%, #0EA5E9 35%, #D97706 40%, #DC2626 55%, #7C3AED 100%);
+      position: relative;
+    }
+    .spectrum-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .presets {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .preset-btn {
+      border: 1px solid var(--border);
+      background: #F8FAFD;
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 4px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .preset-btn:hover {
+      border-color: var(--primary-light);
+      background: #EAF1FB;
+    }
+    .preset-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .preset-btn.critical-preset {
+      border-color: #F59E0B;
+      color: #B45309;
+      background: #FFFBEB;
+    }
+    .preset-btn.critical-preset.active {
+      background: var(--amber);
+      color: #fff;
+      border-color: var(--amber);
+    }
+
+    .action-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .primary-btn {
+      flex: 1;
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      border-radius: 9px;
+      padding: 9px 12px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    .primary-btn:hover { opacity: 0.92; }
+    .secondary-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      border-radius: 9px;
+      padding: 9px 12px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .secondary-btn:hover { background: #F1F5F9; }
+
+    .toggles {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .toggle-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.84rem;
+      background: #F8FAFD;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 7px 10px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .toggle-item input {
+      accent-color: var(--primary);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+
+    .metrics-box {
+      background: #F8FAFD;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 0.86rem;
+    }
+    .metric-line {
+      display: flex;
+      justify-content: space-between;
+      padding: 4px 0;
+      border-bottom: 1px dashed #E2E8F0;
+      font-variant-numeric: tabular-nums;
+    }
+    .metric-line:last-child { border-bottom: none; }
+    .metric-key { color: var(--muted); }
+    .metric-val { font-weight: 700; color: var(--text); }
+    .metric-val.red { color: var(--accent); }
+    .metric-val.teal { color: var(--teal); }
+    .metric-val.blue { color: var(--primary); }
+
+    .inquiry-box {
+      background: #FFFDF7;
+      border: 1px solid #FDE68A;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 0.84rem;
+      color: #574314;
+    }
+    .inquiry-box ul {
+      margin: 6px 0 0;
+      padding-left: 18px;
+    }
+    .inquiry-box li { margin-bottom: 4px; }
+
+    .reveal-box {
+      background: #EEF6FF;
+      border: 1px solid #BFDBFE;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 0.85rem;
+      color: #1E3A5F;
+    }
+    .reveal-type {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--primary);
+      margin-bottom: 4px;
+    }
+
+    .footer-note {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.78rem;
+      padding: 0 16px 22px;
+    }
+
+    @media (max-width: 900px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+      .canvas-wrap {
+        aspect-ratio: 1 / 1;
+        min-height: 320px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>课例 4：圆锥曲线统一定义——离心率 e 连续光谱</h1>
+      <div class="subtitle">定点 F(0, 0) 与定直线 l: x = -d，满足 |PF| / |PH| = e 的动点轨迹 · 极坐标 r = ed / (1 - e cos θ)</div>
+    </div>
+    <span class="badge-pill">以验探理 · 高中数学交互实验</span>
+  </header>
+
+  <main class="container">
+    <!-- 左侧交互画布 -->
+    <section class="card">
+      <div class="canvas-header">
+        <div id="canvasTitle" class="canvas-title">当前离心率 e = 0.70（请自主判断曲线类型与开口特征）</div>
+        <div class="mode-switch" role="group" aria-label="教学模式切换">
+          <button id="btnExplore" class="mode-btn active" type="button">探索模式</button>
+          <button id="btnReveal" class="mode-btn" type="button">揭晓结论</button>
+        </div>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="stage"></canvas>
+      </div>
+
+      <div class="canvas-legend">
+        <div class="legend-items">
+          <span class="legend-item"><span class="swatch" style="background:#1B365D"></span>圆锥曲线</span>
+          <span class="legend-item"><span class="swatch dashed"></span>准线 l: x = -d</span>
+          <span class="legend-item"><span class="dot-swatch" style="background:#C53030"></span>焦点 F(0, 0)</span>
+          <span class="legend-item"><span class="swatch" style="background:#C53030"></span>|PF| 焦半径</span>
+          <span class="legend-item"><span class="swatch" style="background:#0F766E"></span>|PH| 准线垂距</span>
+        </div>
+        <span>提示：可在画布上拖动动点 P 实时验证比值</span>
+      </div>
+    </section>
+
+    <!-- 右侧控制与数据面板 -->
+    <aside class="card panel">
+      <!-- 离心率控制 -->
+      <div>
+        <div class="section-title">
+          <span>1. 离心率 e 连续光谱调节</span>
+          <span style="font-weight:500;color:var(--muted);font-size:0.78rem;">范围 0.10 ~ 2.40</span>
+        </div>
+
+        <div id="eReadout" class="e-readout">
+          <span class="label">当前离心率 e</span>
+          <span id="eVal" class="val">0.70</span>
+        </div>
+
+        <div class="slider-row">
+          <button id="btnMinus" class="step-btn" type="button">-0.05</button>
+          <input id="sliderE" type="range" min="0.10" max="2.40" step="0.01" value="0.70" />
+          <button id="btnPlus" class="step-btn" type="button">+0.05</button>
+        </div>
+
+        <div class="spectrum-bar"></div>
+        <div class="spectrum-ticks">
+          <span>0.10</span>
+          <span>0.50</span>
+          <span style="color:#B45309;font-weight:700;">1.00 (临界)</span>
+          <span>1.70</span>
+          <span>2.40</span>
+        </div>
+
+        <div class="presets">
+          <button class="preset-btn" data-e="0.30" type="button">e = 0.30</button>
+          <button class="preset-btn active" data-e="0.70" type="button">e = 0.70</button>
+          <button class="preset-btn" data-e="0.90" type="button">e = 0.90</button>
+          <button class="preset-btn critical-preset" data-e="1.00" type="button">e = 1.00 临界</button>
+          <button class="preset-btn" data-e="1.30" type="button">e = 1.30</button>
+          <button class="preset-btn" data-e="2.00" type="button">e = 2.00</button>
+        </div>
+
+        <div class="action-row">
+          <button id="btnPlayE" class="primary-btn" type="button">▶ 播放 e 连续光谱动画</button>
+          <button id="btnReset" class="secondary-btn" type="button">重置</button>
+        </div>
+      </div>
+
+      <!-- 辅助控制 -->
+      <div>
+        <div class="section-title">
+          <span>2. 实验参数与图层开关</span>
+        </div>
+        <div class="slider-row" style="margin-bottom:8px;">
+          <span style="font-size:0.82rem;color:var(--muted);min-width:94px;">焦准距 d = <strong id="dVal">2.0</strong></span>
+          <input id="sliderD" type="range" min="1.0" max="3.5" step="0.1" value="2.0" />
+        </div>
+        <div class="slider-row" style="margin-bottom:10px;">
+          <span style="font-size:0.82rem;color:var(--muted);min-width:94px;">动点角 θ = <strong id="thVal">55°</strong></span>
+          <input id="sliderTh" type="range" min="0" max="360" step="1" value="55" />
+          <button id="btnPlayP" class="step-btn" type="button" title="动点自动运动">▶ 动点</button>
+        </div>
+
+        <div class="toggles">
+          <label class="toggle-item">
+            <input id="chkVerify" type="checkbox" checked />
+            <span>动点 P 比值验证</span>
+          </label>
+          <label class="toggle-item">
+            <input id="chkSpectrum" type="checkbox" />
+            <span>叠加光谱叠影</span>
+          </label>
+          <label class="toggle-item">
+            <input id="chkAsymptote" type="checkbox" />
+            <span>渐近线与顶点</span>
+          </label>
+          <label class="toggle-item">
+            <input id="chkGrid" type="checkbox" checked />
+            <span>坐标网格</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- 实时定义验证读数 -->
+      <div class="metrics-box">
+        <div class="section-title" style="margin-bottom:4px;">
+          <span>3. 统一定义实时验证</span>
+          <span style="font-size:0.76rem;color:var(--muted);">|PF| ÷ |PH|</span>
+        </div>
+        <div class="metric-line">
+          <span class="metric-key">动点坐标 P(x, y)</span>
+          <span id="mCoord" class="metric-val">--</span>
+        </div>
+        <div class="metric-line">
+          <span class="metric-key">到焦点距离 |PF|</span>
+          <span id="mPF" class="metric-val red">--</span>
+        </div>
+        <div class="metric-line">
+          <span class="metric-key">到准线距离 |PH|</span>
+          <span id="mPH" class="metric-val teal">--</span>
+        </div>
+        <div class="metric-line">
+          <span class="metric-key">实时比值 |PF| / |PH|</span>
+          <span id="mRatio" class="metric-val blue">--</span>
+        </div>
+      </div>
+
+      <!-- 探究思考 or 结论揭晓 -->
+      <div id="exploreBox" class="inquiry-box">
+        <strong>🔍 课堂探究任务（先观察，再归纳）</strong>
+        <ul>
+          <li>缓慢拖动 <strong>e</strong> 从 0.30 增至 0.95，图形的封闭性与扁平程度如何变化？</li>
+          <li>当 <strong>e 恰好越过 1.00</strong> 时，图形发生了什么“质变”？另一侧突然出现了什么？</li>
+          <li>固定任意一个 e，拖动动点 P，观察 <strong>|PF| / |PH|</strong> 是否始终保持不变？</li>
+        </ul>
+      </div>
+
+      <div id="revealBox" class="reveal-box" style="display:none;">
+        <div id="revealType" class="reveal-type">椭圆（0 &lt; e &lt; 1）</div>
+        <div id="revealDesc"></div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="footer-note">
+    高中数学实验教学 · 圆锥曲线统一定义交互实验（纯静态单文件，零外部依赖，支持电脑大屏与手机触控）
+  </footer>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById("stage");
+      const ctx = canvas.getContext("2d");
+
+      const sliderE = document.getElementById("sliderE");
+      const sliderD = document.getElementById("sliderD");
+      const sliderTh = document.getElementById("sliderTh");
+      const eVal = document.getElementById("eVal");
+      const dVal = document.getElementById("dVal");
+      const thVal = document.getElementById("thVal");
+      const eReadout = document.getElementById("eReadout");
+      const canvasTitle = document.getElementById("canvasTitle");
+
+      const btnExplore = document.getElementById("btnExplore");
+      const btnReveal = document.getElementById("btnReveal");
+      const exploreBox = document.getElementById("exploreBox");
+      const revealBox = document.getElementById("revealBox");
+      const revealType = document.getElementById("revealType");
+      const revealDesc = document.getElementById("revealDesc");
+
+      const btnMinus = document.getElementById("btnMinus");
+      const btnPlus = document.getElementById("btnPlus");
+      const btnPlayE = document.getElementById("btnPlayE");
+      const btnReset = document.getElementById("btnReset");
+      const btnPlayP = document.getElementById("btnPlayP");
+
+      const chkVerify = document.getElementById("chkVerify");
+      const chkSpectrum = document.getElementById("chkSpectrum");
+      const chkAsymptote = document.getElementById("chkAsymptote");
+      const chkGrid = document.getElementById("chkGrid");
+
+      const mCoord = document.getElementById("mCoord");
+      const mPF = document.getElementById("mPF");
+      const mPH = document.getElementById("mPH");
+      const mRatio = document.getElementById("mRatio");
+      const presetBtns = Array.from(document.querySelectorAll(".preset-btn"));
+
+      const state = {
+        e: 0.70,
+        d: 2.0,
+        thetaDeg: 55,
+        mode: "explore", // "explore" | "reveal"
+        showVerify: true,
+        showSpectrum: false,
+        showAsymptote: false,
+        showGrid: true,
+        animatingE: false,
+        animatingP: false,
+        pauseUntil: 0,
+        draggingP: false,
+        centerX: 0.8,
+        centerY: 0,
+        worldHalfH: 5.2
+      };
+
+      const SPECTRUM_VALUES = [
+        { e: 0.45, color: "rgba(37, 99, 235, 0.28)" },
+        { e: 0.75, color: "rgba(14, 165, 233, 0.30)" },
+        { e: 1.00, color: "rgba(217, 119, 6, 0.45)" },
+        { e: 1.35, color: "rgba(220, 38, 38, 0.28)" },
+        { e: 2.00, color: "rgba(124, 58, 237, 0.28)" }
+      ];
+
+      let width = 800;
+      let height = 600;
+      let scale = 55;
+
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = Math.max(300, Math.floor(rect.width));
+        height = Math.max(300, Math.floor(rect.height));
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        scale = height / (2 * state.worldHalfH);
+        draw();
+      }
+
+      function toScreen(x, y) {
+        return {
+          sx: width / 2 + (x - state.centerX) * scale,
+          sy: height / 2 - (y - state.centerY) * scale
+        };
+      }
+
+      function toWorld(sx, sy) {
+        return {
+          x: state.centerX + (sx - width / 2) / scale,
+          y: state.centerY - (sy - height / 2) / scale
+        };
+      }
+
+      function worldBounds() {
+        const halfW = width / (2 * scale);
+        const halfH = height / (2 * scale);
+        return {
+          xMin: state.centerX - halfW,
+          xMax: state.centerX + halfW,
+          yMin: state.centerY - halfH,
+          yMax: state.centerY + halfH
+        };
+      }
+
+      function drawConic(e, d, strokeStyle, lineWidth) {
+        const bounds = worldBounds();
+        const pad = 2.0;
+        const N = 1440;
+        ctx.save();
+        ctx.strokeStyle = strokeStyle;
+        ctx.lineWidth = lineWidth;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+
+        let penDown = false;
+        let prevX = 0, prevY = 0;
+
+        for (let i = 0; i <= N; i++) {
+          const th = (i / N) * Math.PI * 2;
+          const denom = 1 - e * Math.cos(th);
+          if (Math.abs(denom) < 0.025) {
+            if (penDown) {
+              ctx.stroke();
+              penDown = false;
+            }
+            continue;
+          }
+          const r = (e * d) / denom;
+          const x = r * Math.cos(th);
+          const y = r * Math.sin(th);
+          const inView =
+            x >= bounds.xMin - pad &&
+            x <= bounds.xMax + pad &&
+            y >= bounds.yMin - pad &&
+            y <= bounds.yMax + pad;
+
+          if (!inView) {
+            if (penDown) {
+              ctx.stroke();
+              penDown = false;
+            }
+            continue;
+          }
+
+          const { sx, sy } = toScreen(x, y);
+          if (!penDown) {
+            ctx.beginPath();
+            ctx.moveTo(sx, sy);
+            penDown = true;
+          } else {
+            const distSq = (x - prevX) ** 2 + (y - prevY) ** 2;
+            if (distSq > 4.0) {
+              ctx.stroke();
+              ctx.beginPath();
+              ctx.moveTo(sx, sy);
+            } else {
+              ctx.lineTo(sx, sy);
+            }
+          }
+          prevX = x;
+          prevY = y;
+        }
+        if (penDown) ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawGridAndAxes() {
+        const b = worldBounds();
+        if (state.showGrid) {
+          ctx.save();
+          ctx.strokeStyle = "#E8EEF6";
+          ctx.lineWidth = 1;
+          for (let gx = Math.ceil(b.xMin); gx <= Math.floor(b.xMax); gx++) {
+            const { sx } = toScreen(gx, 0);
+            ctx.beginPath();
+            ctx.moveTo(sx, 0);
+            ctx.lineTo(sx, height);
+            ctx.stroke();
+          }
+          for (let gy = Math.ceil(b.yMin); gy <= Math.floor(b.yMax); gy++) {
+            const { sy } = toScreen(0, gy);
+            ctx.beginPath();
+            ctx.moveTo(0, sy);
+            ctx.lineTo(width, sy);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        ctx.save();
+        ctx.strokeStyle = "#94A3B8";
+        ctx.lineWidth = 1.3;
+        const origin = toScreen(0, 0);
+
+        ctx.beginPath();
+        ctx.moveTo(0, origin.sy);
+        ctx.lineTo(width, origin.sy);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(origin.sx, 0);
+        ctx.lineTo(origin.sx, height);
+        ctx.stroke();
+
+        ctx.fillStyle = "#64748B";
+        ctx.font = "11px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        for (let gx = Math.ceil(b.xMin); gx <= Math.floor(b.xMax); gx++) {
+          if (gx === 0) continue;
+          const { sx } = toScreen(gx, 0);
+          ctx.fillText(String(gx), sx, origin.sy + 5);
+        }
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        for (let gy = Math.ceil(b.yMin); gy <= Math.floor(b.yMax); gy++) {
+          if (gy === 0) continue;
+          const { sy } = toScreen(0, gy);
+          ctx.fillText(String(gy), origin.sx - 6, sy);
+        }
+        ctx.restore();
+      }
+
+      function drawDirectrixAndFocus() {
+        const { d } = state;
+        const dirScreen = toScreen(-d, 0);
+
+        ctx.save();
+        ctx.strokeStyle = "#334155";
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([7, 5]);
+        ctx.beginPath();
+        ctx.moveTo(dirScreen.sx, 0);
+        ctx.lineTo(dirScreen.sx, height);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = "#334155";
+        ctx.font = "bold 12px Microsoft YaHei, sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText(`l: x = -${d.toFixed(1)}`, dirScreen.sx + 6, 18);
+        ctx.restore();
+
+        const F = toScreen(0, 0);
+        ctx.save();
+        ctx.fillStyle = "#C53030";
+        ctx.beginPath();
+        ctx.arc(F.sx, F.sy, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#FFFFFF";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = "#C53030";
+        ctx.font = "bold 13px Microsoft YaHei, sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText("F(0, 0)", F.sx + 8, F.sy - 10);
+        ctx.restore();
+      }
+
+      function drawGeometryFeatures() {
+        if (!state.showAsymptote) return;
+        const { e, d } = state;
+        const b = worldBounds();
+        ctx.save();
+
+        if (Math.abs(e - 1) < 1e-6) {
+          const xv = -d / 2;
+          const v = toScreen(xv, 0);
+          ctx.fillStyle = "#D97706";
+          ctx.beginPath();
+          ctx.arc(v.sx, v.sy, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.font = "bold 12px Microsoft YaHei, sans-serif";
+          ctx.fillText(`顶点 (${xv.toFixed(2)}, 0)`, v.sx - 18, v.sy + 18);
+        } else if (e < 1) {
+          const xL = -(e * d) / (1 + e);
+          const xR = (e * d) / (1 - e);
+          const xC = (xL + xR) / 2;
+          [
+            { x: xL, label: "左顶点" },
+            { x: xC, label: "中心" },
+            { x: xR, label: "右顶点" }
+          ].forEach((pt) => {
+            if (pt.x < b.xMin || pt.x > b.xMax) return;
+            const s = toScreen(pt.x, 0);
+            ctx.fillStyle = pt.label === "中心" ? "#0F766E" : "#1B365D";
+            ctx.beginPath();
+            ctx.arc(s.sx, s.sy, 4, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        } else {
+          const xC = -(e * e * d) / (e * e - 1);
+          const slope = Math.sqrt(e * e - 1);
+          ctx.strokeStyle = "rgba(124, 58, 237, 0.55)";
+          ctx.lineWidth = 1.4;
+          ctx.setLineDash([5, 5]);
+          [-1, 1].forEach((sign) => {
+            const y1 = sign * slope * (b.xMin - xC);
+            const y2 = sign * slope * (b.xMax - xC);
+            const p1 = toScreen(b.xMin, y1);
+            const p2 = toScreen(b.xMax, y2);
+            ctx.beginPath();
+            ctx.moveTo(p1.sx, p1.sy);
+            ctx.lineTo(p2.sx, p2.sy);
+            ctx.stroke();
+          });
+          ctx.setLineDash([]);
+          if (xC >= b.xMin && xC <= b.xMax) {
+            const cS = toScreen(xC, 0);
+            ctx.fillStyle = "#7C3AED";
+            ctx.beginPath();
+            ctx.arc(cS.sx, cS.sy, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.font = "bold 12px Microsoft YaHei, sans-serif";
+            ctx.fillText("中心与渐近线", cS.sx + 8, cS.sy - 12);
+          }
+        }
+        ctx.restore();
+      }
+
+      function computeValidPointP() {
+        const { e, d } = state;
+        let th = (state.thetaDeg * Math.PI) / 180;
+        let denom = 1 - e * Math.cos(th);
+        if (Math.abs(denom) < 0.14) {
+          th = Math.PI * 0.72;
+          denom = 1 - e * Math.cos(th);
+        }
+        const r = (e * d) / denom;
+        const x = r * Math.cos(th);
+        const y = r * Math.sin(th);
+        const pf = Math.abs(r);
+        const ph = Math.abs(x + d);
+        return { x, y, pf, ph, ratio: ph > 1e-9 ? pf / ph : e };
+      }
+
+      function drawPointVerification() {
+        if (!state.showVerify) {
+          mCoord.textContent = "已隐藏";
+          mPF.textContent = "--";
+          mPH.textContent = "--";
+          mRatio.textContent = "--";
+          return;
+        }
+        const p = computeValidPointP();
+        const b = worldBounds();
+        const outOfView =
+          p.x < b.xMin - 0.5 || p.x > b.xMax + 0.5 || p.y < b.yMin - 0.5 || p.y > b.yMax + 0.5;
+
+        mCoord.textContent = `(${p.x.toFixed(2)}, ${p.y.toFixed(2)})`;
+        mPF.textContent = p.pf.toFixed(3);
+        mPH.textContent = p.ph.toFixed(3);
+        mRatio.textContent = `${p.ratio.toFixed(3)} (= e)`;
+
+        if (outOfView) return;
+
+        const F = toScreen(0, 0);
+        const P = toScreen(p.x, p.y);
+        const H = toScreen(-state.d, p.y);
+
+        ctx.save();
+        ctx.strokeStyle = "#C53030";
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.moveTo(F.sx, F.sy);
+        ctx.lineTo(P.sx, P.sy);
+        ctx.stroke();
+
+        ctx.strokeStyle = "#0F766E";
+        ctx.lineWidth = 2.0;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(P.sx, P.sy);
+        ctx.lineTo(H.sx, H.sy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const sq = 8;
+        const dirSign = p.x >= -state.d ? 1 : -1;
+        ctx.strokeStyle = "#0F766E";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(H.sx + dirSign * sq, H.sy);
+        ctx.lineTo(H.sx + dirSign * sq, H.sy - sq);
+        ctx.lineTo(H.sx, H.sy - sq);
+        ctx.stroke();
+
+        ctx.fillStyle = "#0F766E";
+        ctx.beginPath();
+        ctx.arc(H.sx, H.sy, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.font = "bold 12px Microsoft YaHei, sans-serif";
+        ctx.fillText("H", H.sx - 16, H.sy - 6);
+
+        ctx.fillStyle = "#1B365D";
+        ctx.beginPath();
+        ctx.arc(P.sx, P.sy, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#FFFFFF";
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+
+        ctx.fillStyle = "#1E293B";
+        ctx.font = "bold 12px Microsoft YaHei, sans-serif";
+        ctx.fillText(`P (${p.x.toFixed(1)}, ${p.y.toFixed(1)})`, P.sx + 10, P.sy - 10);
+
+        ctx.fillStyle = "#C53030";
+        ctx.fillText(`|PF|=${p.pf.toFixed(2)}`, (F.sx + P.sx) / 2 + 6, (F.sy + P.sy) / 2 + 12);
+
+        ctx.fillStyle = "#0F766E";
+        ctx.fillText(`|PH|=${p.ph.toFixed(2)}`, (H.sx + P.sx) / 2 - 22, H.sy - 8);
+        ctx.restore();
+      }
+
+      function updateUI() {
+        const e = state.e;
+        const d = state.d;
+        const isCritical = Math.abs(e - 1.0) < 0.005;
+
+        eVal.textContent = e.toFixed(2);
+        dVal.textContent = d.toFixed(1);
+        thVal.textContent = `${Math.round(state.thetaDeg)}°`;
+        sliderE.value = e.toFixed(2);
+        sliderD.value = d.toFixed(1);
+        sliderTh.value = Math.round(state.thetaDeg);
+
+        eReadout.classList.toggle("critical", isCritical);
+        canvasTitle.classList.toggle("critical", isCritical);
+
+        presetBtns.forEach((btn) => {
+          const pe = parseFloat(btn.dataset.e);
+          btn.classList.toggle("active", Math.abs(pe - e) < 0.005);
+        });
+
+        if (state.mode === "explore") {
+          exploreBox.style.display = "block";
+          revealBox.style.display = "none";
+          canvasTitle.textContent = isCritical
+            ? `当前离心率 e = ${e.toFixed(2)}（★ 临界点！请观察曲线开口与对称特征）`
+            : `当前离心率 e = ${e.toFixed(2)}（请自主判断曲线类型与开口特征）`;
+        } else {
+          exploreBox.style.display = "none";
+          revealBox.style.display = "block";
+          let typeText = "";
+          let descHtml = "";
+          if (e < 0.995) {
+            const a = (e * d) / (1 - e * e);
+            const b = (e * d) / Math.sqrt(1 - e * e);
+            typeText = `椭圆（0 < e < 1）`;
+            descHtml = `封闭曲线，全部位于准线右侧。半长轴 <strong>a = ${a.toFixed(2)}</strong>，半短轴 <strong>b = ${b.toFixed(2)}</strong>。e 越接近 1，椭圆越扁长，右顶点向右迅速拉远。`;
+          } else if (isCritical) {
+            typeText = `抛物线（e = 1 临界相变点）`;
+            descHtml = `恰好在 e = 1 时闭合打破，变为开口向右的抛物线，顶点在 <strong>(-${(d / 2).toFixed(2)}, 0)</strong>，方程为 <strong>y² = ${(2 * d).toFixed(1)}(x + ${(d / 2).toFixed(2)})</strong>。`;
+          } else {
+            const a = (e * d) / (e * e - 1);
+            const b = (e * d) / Math.sqrt(e * e - 1);
+            const angle = (Math.atan(b / a) * 180) / Math.PI;
+            typeText = `双曲线（e > 1）`;
+            descHtml = `分裂为左右两支，分别位于准线两侧。实半轴 <strong>a = ${a.toFixed(2)}</strong>，虚半轴 <strong>b = ${b.toFixed(2)}</strong>，渐近线倾角 <strong>±${angle.toFixed(1)}°</strong>（e 越大，开口越宽阔）。`;
+          }
+          revealType.textContent = typeText;
+          revealDesc.innerHTML = descHtml;
+          canvasTitle.textContent = `当前离心率 e = ${e.toFixed(2)} · ${typeText}`;
+        }
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, width, height);
+        drawGridAndAxes();
+
+        if (state.showSpectrum) {
+          SPECTRUM_VALUES.forEach((item) => {
+            drawConic(item.e, state.d, item.color, 1.5);
+          });
+        }
+
+        drawGeometryFeatures();
+        drawDirectrixAndFocus();
+
+        const isCritical = Math.abs(state.e - 1.0) < 0.005;
+        drawConic(state.e, state.d, isCritical ? "#D97706" : "#1B365D", isCritical ? 3.0 : 2.6);
+        drawPointVerification();
+      }
+
+      function setE(val) {
+        state.e = Math.min(2.40, Math.max(0.10, Math.round(val * 100) / 100));
+        updateUI();
+        draw();
+      }
+
+      sliderE.addEventListener("input", (ev) => setE(parseFloat(ev.target.value)));
+      sliderD.addEventListener("input", (ev) => {
+        state.d = parseFloat(ev.target.value);
+        updateUI();
+        draw();
+      });
+      sliderTh.addEventListener("input", (ev) => {
+        state.thetaDeg = parseFloat(ev.target.value);
+        updateUI();
+        draw();
+      });
+
+      btnMinus.addEventListener("click", () => setE(state.e - 0.05));
+      btnPlus.addEventListener("click", () => setE(state.e + 0.05));
+
+      presetBtns.forEach((btn) => {
+        btn.addEventListener("click", () => setE(parseFloat(btn.dataset.e)));
+      });
+
+      btnExplore.addEventListener("click", () => {
+        state.mode = "explore";
+        btnExplore.classList.add("active");
+        btnReveal.classList.remove("active");
+        updateUI();
+        draw();
+      });
+      btnReveal.addEventListener("click", () => {
+        state.mode = "reveal";
+        btnReveal.classList.add("active");
+        btnExplore.classList.remove("active");
+        updateUI();
+        draw();
+      });
+
+      chkVerify.addEventListener("change", () => { state.showVerify = chkVerify.checked; draw(); });
+      chkSpectrum.addEventListener("change", () => { state.showSpectrum = chkSpectrum.checked; draw(); });
+      chkAsymptote.addEventListener("change", () => { state.showAsymptote = chkAsymptote.checked; draw(); });
+      chkGrid.addEventListener("change", () => { state.showGrid = chkGrid.checked; draw(); });
+
+      btnPlayE.addEventListener("click", () => {
+        state.animatingE = !state.animatingE;
+        btnPlayE.textContent = state.animatingE ? "⏸ 暂停光谱动画" : "▶ 播放 e 连续光谱动画";
+      });
+
+      btnPlayP.addEventListener("click", () => {
+        state.animatingP = !state.animatingP;
+        btnPlayP.textContent = state.animatingP ? "⏸ 停止" : "▶ 动点";
+      });
+
+      btnReset.addEventListener("click", () => {
+        state.animatingE = false;
+        state.animatingP = false;
+        btnPlayE.textContent = "▶ 播放 e 连续光谱动画";
+        btnPlayP.textContent = "▶ 动点";
+        state.e = 0.70;
+        state.d = 2.0;
+        state.thetaDeg = 55;
+        state.showVerify = true;
+        state.showSpectrum = false;
+        state.showAsymptote = false;
+        state.showGrid = true;
+        chkVerify.checked = true;
+        chkSpectrum.checked = false;
+        chkAsymptote.checked = false;
+        chkGrid.checked = true;
+        updateUI();
+        draw();
+      });
+
+      function updateThetaFromPointer(ev) {
+        const rect = canvas.getBoundingClientRect();
+        const w = toWorld(ev.clientX - rect.left, ev.clientY - rect.top);
+        let deg = (Math.atan2(w.y, w.x) * 180) / Math.PI;
+        if (deg < 0) deg += 360;
+        state.thetaDeg = deg;
+        updateUI();
+        draw();
+      }
+      canvas.addEventListener("pointerdown", (ev) => {
+        if (!state.showVerify) return;
+        state.draggingP = true;
+        canvas.setPointerCapture(ev.pointerId);
+        updateThetaFromPointer(ev);
+      });
+      canvas.addEventListener("pointermove", (ev) => {
+        if (!state.draggingP) return;
+        updateThetaFromPointer(ev);
+      });
+      canvas.addEventListener("pointerup", () => { state.draggingP = false; });
+      canvas.addEventListener("pointercancel", () => { state.draggingP = false; });
+
+      let lastTime = performance.now();
+      function tick(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        let needDraw = false;
+
+        if (state.animatingE && now >= state.pauseUntil) {
+          const prev = state.e;
+          let next = prev + dt * 0.28;
+          if (prev < 1.0 && next >= 1.0) {
+            next = 1.0;
+            state.pauseUntil = now + 900;
+          } else if (next > 2.40) {
+            next = 0.15;
+          }
+          state.e = Math.round(next * 100) / 100;
+          needDraw = true;
+        }
+
+        if (state.animatingP && !state.draggingP) {
+          state.thetaDeg = (state.thetaDeg + dt * 42) % 360;
+          needDraw = true;
+        }
+
+        if (needDraw) {
+          updateUI();
+          draw();
+        }
+        requestAnimationFrame(tick);
+      }
+
+      window.addEventListener("resize", resizeCanvas);
+      updateUI();
+      resizeCanvas();
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
