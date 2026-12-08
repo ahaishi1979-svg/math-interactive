@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>课例 19：向量与空间的桥梁——空间距离与线面夹角</title>
+  <style>
+    :root{--primary:#1B365D;--accent:#C53030;--green:#27AE60;--bg:#F4F6FA;--card:#fff;--border:#DCE3EE;--text:#1E293B;--muted:#5B6B82}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+    .topbar{background:var(--primary);color:#fff;padding:13px 22px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+    .topbar-left{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+    .back-link{color:#fff;text-decoration:none;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.28);padding:4px 11px;border-radius:999px;font-size:.82rem;font-weight:600}
+    .topbar h1{margin:0;font-size:1.1rem}
+    .container{max-width:1140px;margin:18px auto 28px;padding:0 16px;display:grid;grid-template-columns:minmax(0,1.65fr) minmax(290px,1fr);gap:18px;align-items:start}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:0 4px 16px rgba(15,23,42,.05);overflow:hidden}
+    .card-head{padding:12px 18px;border-bottom:1px solid var(--border);font-weight:700;color:var(--primary);font-size:.94rem}
+    .canvas-wrap{width:100%;aspect-ratio:1/1;max-height:540px;background:#FAFCFF;touch-action:none}
+    canvas{display:block;width:100%;height:100%;cursor:grab}
+    canvas:active{cursor:grabbing}
+    .panel{padding:16px 18px;display:flex;flex-direction:column;gap:14px}
+    .slider-head{display:flex;justify-content:space-between;font-weight:700;font-size:.9rem;color:var(--primary);margin-bottom:3px}
+    input[type="range"]{width:100%;accent-color:var(--primary);cursor:pointer}
+    .metrics{background:#F8FAFD;border:1px solid var(--border);border-radius:10px;padding:12px 14px;font-size:.88rem;font-variant-numeric:tabular-nums}
+    .m-row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed #E2E8F0}
+    .m-row:last-child{border-bottom:none}
+    .note-box{background:#FFFDF7;border:1px solid #FDE68A;border-radius:10px;padding:12px 14px;font-size:.84rem;color:#574314}
+    @media(max-width:860px){.container{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <a class="back-link" href="./index.html">← 返回目录</a>
+      <h1>课例 19：向量与空间的桥梁——三维线面夹角、法向量夹角与点面距</h1>
+    </div>
+    <span style="font-size:.8rem;opacity:.86;">拖拽画布可自由旋转 3D 空间视角</span>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <div id="headTxt" class="card-head">方向向量 OP（红）· 底面法向量 n（蓝）· 垂线 PH（绿虚线）</div>
+      <div class="canvas-wrap"><canvas id="stage"></canvas></div>
+    </section>
+
+    <aside class="card panel">
+      <div class="metrics">
+        <div class="m-row"><span style="color:var(--muted)">动点坐标 P(x, y, z)</span><strong id="mP">(2.0, 1.5, 2.0)</strong></div>
+        <div class="m-row"><span style="color:var(--muted)">OP 与法向量夹角 α</span><strong id="mAlpha" style="color:var(--primary)">51.3°</strong></div>
+        <div class="m-row"><span style="color:var(--muted)">直线 OP 与底面线面角 θ</span><strong id="mTheta" style="color:var(--accent)">38.7°</strong></div>
+        <div class="m-row"><span style="color:var(--muted)">点 P 到底面距离 d</span><strong id="mDist" style="color:var(--green)">2.00</strong></div>
+      </div>
+
+      <div>
+        <div class="slider-head"><span>点 P 高度 z</span><span id="vZ">2.0</span></div>
+        <input id="sZ" type="range" min="0.5" max="4.0" step="0.1" value="2.0" />
+      </div>
+      <div>
+        <div class="slider-head"><span>点 P 横坐标 x</span><span id="vX">2.0</span></div>
+        <input id="sX" type="range" min="0.5" max="4.0" step="0.1" value="2.0" />
+      </div>
+
+      <div class="note-box">
+        <strong>🔍 自主探究问题：</strong>拖动 P 点的高度 z 和横坐标 x，同步记录 <strong>方向向量与法向量夹角 α</strong> 和 <strong>线面角 θ</strong> 的数值之和，思考为什么求线面角时可以直接借助平面法向量？
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById("stage"), ctx = canvas.getContext("2d");
+      const sZ = document.getElementById("sZ"), sX = document.getElementById("sX");
+      const vZ = document.getElementById("vZ"), vX = document.getElementById("vX");
+      const mP = document.getElementById("mP"), mAlpha = document.getElementById("mAlpha"), mTheta = document.getElementById("mTheta"), mDist = document.getElementById("mDist");
+
+      let yaw = -0.65, pitch = 0.44, dragging = false, lx = 0, ly = 0, W = 520, H = 520;
+
+      function resize() {
+        const r = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = Math.max(280, Math.floor(r.width)); H = Math.max(280, Math.floor(r.height));
+        canvas.width = W * dpr; canvas.height = H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        draw();
+      }
+
+      function proj(x, y, z) {
+        const rx = x - 1.8, ry = y - 1.2, rz = z - 1.4;
+        const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+        const x1 = rx * cy - ry * sy, y1 = rx * sy + ry * cy;
+        const y2 = y1 * cp - rz * sp, z2 = y1 * sp + rz * cp;
+        const sc = Math.min(W, H) * 0.14;
+        const p = 11 / (11 - y2);
+        return { sx: W / 2 + x1 * sc * p, sy: H / 2 - z2 * sc * p };
+      }
+
+      function seg(p1, p2, col, lw, dash) {
+        ctx.save();
+        ctx.strokeStyle = col; ctx.lineWidth = lw;
+        if (dash) ctx.setLineDash(dash);
+        ctx.beginPath(); ctx.moveTo(p1.sx, p1.sy); ctx.lineTo(p2.sx, p2.sy); ctx.stroke();
+        ctx.restore();
+      }
+
+      function draw() {
+        const px = parseFloat(sX.value), py = 1.5, pz = parseFloat(sZ.value);
+        vX.textContent = px.toFixed(1); vZ.textContent = pz.toFixed(1);
+        const normV = Math.hypot(px, py, pz);
+        const alpha = (Math.acos(Math.min(1, Math.abs(pz) / normV)) * 180) / Math.PI;
+        const theta = 90 - alpha;
+
+        mP.textContent = `(${px.toFixed(1)}, ${py.toFixed(1)}, ${pz.toFixed(1)})`;
+        mAlpha.textContent = `${alpha.toFixed(1)}°`;
+        mTheta.textContent = `${theta.toFixed(1)}°`;
+        mDist.textContent = pz.toFixed(2);
+
+        ctx.clearRect(0, 0, W, H);
+        const c00 = proj(-0.5, -0.5, 0), c10 = proj(4.5, -0.5, 0), c11 = proj(4.5, 3.5, 0), c01 = proj(-0.5, 3.5, 0);
+        ctx.fillStyle = "rgba(174, 214, 241, 0.35)";
+        ctx.beginPath(); ctx.moveTo(c00.sx, c00.sy); ctx.lineTo(c10.sx, c10.sy); ctx.lineTo(c11.sx, c11.sy); ctx.lineTo(c01.sx, c01.sy); ctx.closePath(); ctx.fill();
+        for (let gx = 0; gx <= 4; gx++) seg(proj(gx, -0.5, 0), proj(gx, 3.5, 0), "#CBD5E1", 1);
+        for (let gy = 0; gy <= 3; gy++) seg(proj(-0.5, gy, 0), proj(4.5, gy, 0), "#CBD5E1", 1);
+
+        const O = proj(0, 0, 0), P = proj(px, py, pz), Hpt = proj(px, py, 0), N = proj(0, 0, 2.8);
+        seg(O, Hpt, "#64748B", 2.0);
+        seg(Hpt, P, "#27AE60", 2.0, [5, 4]);
+        seg(O, N, "#1B4F72", 3.0);
+        seg(O, P, "#C53030", 3.0);
+
+        [[O, "O(0,0,0)", "#334155"], [P, `P(${px.toFixed(1)},${py.toFixed(1)},${pz.toFixed(1)})`, "#C53030"], [N, "n=(0,0,1)", "#1B4F72"], [Hpt, "H", "#27AE60"]].forEach(([pt, lbl, col]) => {
+          ctx.fillStyle = col;
+          ctx.beginPath(); ctx.arc(pt.sx, pt.sy, 4.5, 0, Math.PI * 2); ctx.fill();
+          ctx.font = "bold 12px Microsoft YaHei,sans-serif";
+          ctx.fillText(lbl, pt.sx + 7, pt.sy - 6);
+        });
+      }
+
+      [sX, sZ].forEach((el) => el.addEventListener("input", draw));
+      canvas.addEventListener("pointerdown", (e) => { dragging = true; lx = e.clientX; ly = e.clientY; canvas.setPointerCapture(e.pointerId); });
+      canvas.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        yaw += (e.clientX - lx) * 0.01;
+        pitch = Math.max(-1.2, Math.min(1.2, pitch + (e.clientY - ly) * 0.01));
+        lx = e.clientX; ly = e.clientY; draw();
+      });
+      canvas.addEventListener("pointerup", () => { dragging = false; });
+      window.addEventListener("resize", resize);
+      resize();
+    })();
+  </script>
+</body>
+</html>

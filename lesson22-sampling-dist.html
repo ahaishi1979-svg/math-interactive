@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>课例 22：样本与总体——重复抽样样本均值分布直方图</title>
+  <style>
+    :root{--primary:#1B365D;--accent:#C53030;--bg:#F4F6FA;--card:#fff;--border:#DCE3EE;--text:#1E293B;--muted:#5B6B82}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+    .topbar{background:var(--primary);color:#fff;padding:13px 22px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+    .topbar-left{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+    .back-link{color:#fff;text-decoration:none;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.28);padding:4px 11px;border-radius:999px;font-size:.82rem;font-weight:600}
+    .topbar h1{margin:0;font-size:1.1rem}
+    .container{max-width:1140px;margin:18px auto 28px;padding:0 16px;display:grid;grid-template-columns:minmax(0,1.75fr) minmax(290px,1fr);gap:18px;align-items:start}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:0 4px 16px rgba(15,23,42,.05);overflow:hidden}
+    .card-head{padding:12px 18px;border-bottom:1px solid var(--border);font-weight:700;color:var(--primary);font-size:.96rem}
+    .canvas-wrap{width:100%;aspect-ratio:16/10;min-height:330px;background:#fff}
+    canvas{display:block;width:100%;height:100%}
+    .panel{padding:16px 18px;display:flex;flex-direction:column;gap:13px}
+    .slider-head{display:flex;justify-content:space-between;font-weight:700;font-size:.92rem;color:var(--primary);margin-bottom:4px}
+    input[type="range"]{width:100%;accent-color:var(--primary);cursor:pointer}
+    .presets{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+    .preset-btn{border:1px solid var(--border);background:#F8FAFD;color:var(--text);border-radius:8px;padding:6px 4px;font-size:.8rem;font-weight:700;cursor:pointer}
+    .preset-btn.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+    .btn{border:1px solid var(--primary);background:var(--primary);color:#fff;border-radius:9px;padding:9px 14px;font-weight:700;cursor:pointer}
+    .metrics{background:#F8FAFD;border:1px solid var(--border);border-radius:10px;padding:12px 14px;font-size:.88rem;font-variant-numeric:tabular-nums}
+    .m-row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed #E2E8F0}
+    .m-row:last-child{border-bottom:none}
+    .note-box{background:#FFFDF7;border:1px solid #FDE68A;border-radius:10px;padding:12px 14px;font-size:.84rem;color:#574314}
+    @media(max-width:860px){.container{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <a class="back-link" href="./index.html">← 返回目录</a>
+      <h1>课例 22：样本与总体——重复抽样 1000 次样本均值分布观测</h1>
+    </div>
+    <span style="font-size:.8rem;opacity:.86;">总体：Uniform(0, 100)，总体均值 μ ≈ 50.0</span>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <div id="headTxt" class="card-head">重复抽样 1000 次所得样本均值分布直方图（当前样本量 n = 5）</div>
+      <div class="canvas-wrap"><canvas id="plot"></canvas></div>
+    </section>
+
+    <aside class="card panel">
+      <div>
+        <div class="slider-head"><span>每次抽样样本量 n</span><span id="vN">5</span></div>
+        <input id="sN" type="range" min="1" max="100" step="1" value="5" />
+      </div>
+      <div class="presets">
+        <button class="preset-btn" data-n="1" type="button">n = 1</button>
+        <button class="preset-btn active" data-n="5" type="button">n = 5</button>
+        <button class="preset-btn" data-n="30" type="button">n = 30</button>
+        <button class="preset-btn" data-n="100" type="button">n = 100</button>
+      </div>
+      <button id="btnResample" class="btn" type="button">重新抽样 1,000 次</button>
+
+      <div class="metrics">
+        <div class="m-row"><span style="color:var(--muted)">总体均值 μ</span><strong style="color:var(--accent)">50.00</strong></div>
+        <div class="m-row"><span style="color:var(--muted)">1000 个样本均值的平均</span><strong id="mMean">--</strong></div>
+        <div class="m-row"><span style="color:var(--muted)">1000 个样本均值的标准差</span><strong id="mStd" style="color:var(--primary)">--</strong></div>
+        <div class="m-row"><span style="color:var(--muted)">极差（最大 - 最小）</span><strong id="mRng">--</strong></div>
+      </div>
+
+      <div class="note-box">
+        <strong>🔍 自主探究问题：</strong>总体原本是 0～100 上完全平坦的均匀分布。依次点击 <strong>n = 1、5、30、100</strong>，观察直方图形状与「标准差」数值发生了怎样的变化？
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById("plot"), ctx = canvas.getContext("2d");
+      const sN = document.getElementById("sN"), vN = document.getElementById("vN"), headTxt = document.getElementById("headTxt");
+      const mMean = document.getElementById("mMean"), mStd = document.getElementById("mStd"), mRng = document.getElementById("mRng");
+      const presetBtns = Array.from(document.querySelectorAll(".preset-btn"));
+
+      let n = 5, bins = new Array(30).fill(0), maxBin = 1;
+      let W = 720, H = 450;
+
+      function simulate() {
+        const means = [];
+        for (let t = 0; t < 1000; t++) {
+          let sum = 0;
+          for (let i = 0; i < n; i++) sum += Math.random() * 100;
+          means.push(sum / n);
+        }
+        const avg = means.reduce((a, b) => a + b, 0) / means.length;
+        const std = Math.sqrt(means.reduce((a, b) => a + (b - avg) ** 2, 0) / means.length);
+        const mn = Math.min(...means), mx = Math.max(...means);
+
+        bins = new Array(30).fill(0);
+        means.forEach((v) => {
+          const idx = Math.min(29, Math.max(0, Math.floor((v / 100) * 30)));
+          bins[idx]++;
+        });
+        maxBin = Math.max(10, ...bins);
+
+        vN.textContent = String(n);
+        headTxt.textContent = `重复抽样 1000 次所得样本均值分布直方图（当前样本量 n = ${n}）`;
+        mMean.textContent = avg.toFixed(2);
+        mStd.textContent = std.toFixed(2);
+        mRng.textContent = (mx - mn).toFixed(2);
+        draw();
+      }
+
+      function resize() {
+        const r = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = Math.max(300, Math.floor(r.width)); H = Math.max(250, Math.floor(r.height));
+        canvas.width = W * dpr; canvas.height = H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        draw();
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, W, H);
+        const pad = { l: 48, r: 18, t: 20, b: 36 };
+        const toX = (v) => pad.l + (v / 100) * (W - pad.l - pad.r);
+        const yMax = Math.ceil(maxBin * 1.15 / 10) * 10;
+        const toY = (c) => H - pad.b - (c / yMax) * (H - pad.t - pad.b);
+
+        ctx.strokeStyle = "#E8EEF6"; ctx.lineWidth = 1;
+        for (let i = 1; i <= 4; i++) {
+          const sy = toY((i / 4) * yMax);
+          ctx.beginPath(); ctx.moveTo(pad.l, sy); ctx.lineTo(W - pad.r, sy); ctx.stroke();
+        }
+
+        const bw = (W - pad.l - pad.r) / 30;
+        ctx.fillStyle = "rgba(133, 193, 233, 0.85)";
+        ctx.strokeStyle = "#1B4F72"; ctx.lineWidth = 1;
+        for (let i = 0; i < 30; i++) {
+          const bx = pad.l + i * bw, by = toY(bins[i]);
+          ctx.fillRect(bx, by, bw - 1, H - pad.b - by);
+          ctx.strokeRect(bx, by, bw - 1, H - pad.b - by);
+        }
+
+        ctx.strokeStyle = "#C53030"; ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
+        ctx.beginPath(); ctx.moveTo(toX(50), pad.t); ctx.lineTo(toX(50), H - pad.b); ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.strokeStyle = "#64748B"; ctx.lineWidth = 1.2;
+        ctx.strokeRect(pad.l, pad.t, W - pad.l - pad.r, H - pad.t - pad.b);
+
+        ctx.fillStyle = "#64748B"; ctx.font = "11px system-ui,sans-serif";
+        ctx.textAlign = "center"; ctx.textBaseline = "top";
+        for (let gx = 0; gx <= 100; gx += 20) ctx.fillText(String(gx), toX(gx), H - pad.b + 6);
+        ctx.textAlign = "right"; ctx.textBaseline = "middle";
+        for (let i = 0; i <= 4; i++) ctx.fillText(String(Math.round((i / 4) * yMax)), pad.l - 6, toY((i / 4) * yMax));
+      }
+
+      function setN(val) {
+        n = val; sN.value = String(n);
+        presetBtns.forEach((b) => b.classList.toggle("active", parseInt(b.dataset.n, 10) === n));
+        simulate();
+      }
+      sN.addEventListener("input", (e) => setN(parseInt(e.target.value, 10)));
+      presetBtns.forEach((b) => b.addEventListener("click", () => setN(parseInt(b.dataset.n, 10))));
+      document.getElementById("btnResample").addEventListener("click", simulate);
+      window.addEventListener("resize", resize);
+      simulate();
+      resize();
+    })();
+  </script>
+</body>
+</html>

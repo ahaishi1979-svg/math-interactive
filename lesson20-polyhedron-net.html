@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>课例 20：多面体展开与面积公式统一——正四棱台侧面展开动态观察</title>
+  <style>
+    :root{--primary:#1B365D;--accent:#C53030;--bg:#F4F6FA;--card:#fff;--border:#DCE3EE;--text:#1E293B;--muted:#5B6B82}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+    .topbar{background:var(--primary);color:#fff;padding:13px 22px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+    .topbar-left{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+    .back-link{color:#fff;text-decoration:none;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.28);padding:4px 11px;border-radius:999px;font-size:.82rem;font-weight:600}
+    .topbar h1{margin:0;font-size:1.1rem}
+    .container{max-width:1120px;margin:18px auto 28px;padding:0 16px;display:grid;gap:16px}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:0 4px 16px rgba(15,23,42,.05);overflow:hidden}
+    .card-head{padding:12px 18px;border-bottom:1px solid var(--border);font-weight:700;color:var(--primary);font-size:.96rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-variant-numeric:tabular-nums}
+    .canvas-wrap{width:100%;aspect-ratio:16/8.2;min-height:300px;background:#fff}
+    canvas{display:block;width:100%;height:100%}
+    .ctrl{padding:16px 18px;border-top:1px solid var(--border);background:#FAFCFF;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .slider-head{display:flex;justify-content:space-between;font-weight:700;font-size:.9rem;color:var(--primary);margin-bottom:4px}
+    input[type="range"]{width:100%;accent-color:var(--primary);cursor:pointer}
+    .presets{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .preset-btn{border:1px solid var(--border);background:#fff;color:var(--primary);border-radius:8px;padding:6px 12px;font-weight:700;font-size:.84rem;cursor:pointer}
+    .note-box{background:#FFFDF7;border:1px solid #FDE68A;border-radius:12px;padding:12px 16px;font-size:.85rem;color:#574314}
+    @media(max-width:800px){.ctrl{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <a class="back-link" href="./index.html">← 返回目录</a>
+      <h1>课例 20：多面体侧面展开动态观察（正四棱台 · 下底边长固定 a₂ = 2.0）</h1>
+    </div>
+    <span style="font-size:.8rem;opacity:.86;">拖动上底边长 a₁ 至 0 或 2.0 观察侧面形变</span>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <div class="card-head">
+        <span>四个全等侧面展开图</span>
+        <span id="readout" style="color:var(--accent)">C₁ = 4.00 | C₂ = 8.00 | 斜高 h' = 2.50 | 侧面积 S = 15.00</span>
+      </div>
+      <div class="canvas-wrap"><canvas id="plot"></canvas></div>
+      <div class="ctrl">
+        <div>
+          <div class="slider-head"><span>上底边长 a₁（0.00 ~ 2.00）</span><span id="vA1">1.00</span></div>
+          <input id="sA1" type="range" min="0.00" max="2.00" step="0.05" value="1.00" />
+        </div>
+        <div>
+          <div class="slider-head"><span>斜高 h'（1.0 ~ 4.0）</span><span id="vHp">2.5</span></div>
+          <input id="sHp" type="range" min="1.0" max="4.0" step="0.1" value="2.5" />
+        </div>
+        <div class="presets">
+          <button class="preset-btn" data-a1="0.00" type="button">a₁ = 0.00（缩为一点）</button>
+          <button class="preset-btn" data-a1="1.00" type="button">a₁ = 1.00（一般情形）</button>
+          <button class="preset-btn" data-a1="2.00" type="button">a₁ = 2.00（上下等宽）</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="note-box">
+      <strong>🔍 自主探究问题：</strong>依次把上底边长 <strong>a₁</strong> 拖至 <strong>0.00</strong>、<strong>1.00</strong>、<strong>2.00</strong>，观察四个侧面分别变成了什么平面图形？比较三种情形下的周长 C₁、C₂ 与总侧面积 S 之间的数量关系。
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById("plot"), ctx = canvas.getContext("2d");
+      const sA1 = document.getElementById("sA1"), sHp = document.getElementById("sHp");
+      const vA1 = document.getElementById("vA1"), vHp = document.getElementById("vHp"), readout = document.getElementById("readout");
+      const a2 = 2.0;
+      let W = 900, H = 440;
+
+      function resize() {
+        const r = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = Math.max(300, Math.floor(r.width)); H = Math.max(240, Math.floor(r.height));
+        canvas.width = W * dpr; canvas.height = H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        draw();
+      }
+
+      function draw() {
+        const a1 = parseFloat(sA1.value), hp = parseFloat(sHp.value);
+        vA1.textContent = a1.toFixed(2); vHp.textContent = hp.toFixed(1);
+        const C1 = 4 * a1, C2 = 4 * a2, S = 0.5 * (C1 + C2) * hp;
+        readout.textContent = `C₁ = ${C1.toFixed(2)} | C₂ = ${C2.toFixed(2)} | 斜高 h' = ${hp.toFixed(1)} | 侧面积 S = ${S.toFixed(2)}`;
+
+        ctx.clearRect(0, 0, W, H);
+        const pad = 34;
+        const sc = Math.min((W - pad * 2) / 9.2, (H - pad * 2) / 4.6);
+        const ox = (W - 8.45 * sc) / 2, oy = H - pad - 0.3 * sc;
+        const toX = (x) => ox + x * sc, toY = (y) => oy - y * sc;
+
+        ctx.strokeStyle = "#EEF2F7"; ctx.lineWidth = 1;
+        for (let gy = 0; gy <= 4; gy++) { ctx.beginPath(); ctx.moveTo(pad, toY(gy)); ctx.lineTo(W - pad, toY(gy)); ctx.stroke(); }
+
+        for (let k = 0; k < 4; k++) {
+          const x0 = k * (a2 + 0.15);
+          const off = 0.5 * (a2 - a1);
+          ctx.fillStyle = "rgba(214, 234, 248, 0.85)";
+          ctx.strokeStyle = "#1B4F72"; ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(toX(x0), toY(0));
+          ctx.lineTo(toX(x0 + a2), toY(0));
+          ctx.lineTo(toX(x0 + a2 - off), toY(hp));
+          ctx.lineTo(toX(x0 + off), toY(hp));
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
+      }
+
+      [sA1, sHp].forEach((el) => el.addEventListener("input", draw));
+      document.querySelectorAll(".preset-btn").forEach((b) => b.addEventListener("click", () => { sA1.value = b.dataset.a1; draw(); }));
+      window.addEventListener("resize", resize);
+      resize();
+    })();
+  </script>
+</body>
+</html>

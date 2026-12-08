@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>课例 23：数列的函数视角——离散散点与连续模型的贯通</title>
+  <style>
+    :root{--primary:#1B365D;--accent:#C53030;--bg:#F4F6FA;--card:#fff;--border:#DCE3EE;--text:#1E293B;--muted:#5B6B82}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+    .topbar{background:var(--primary);color:#fff;padding:13px 22px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+    .topbar-left{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+    .back-link{color:#fff;text-decoration:none;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.28);padding:4px 11px;border-radius:999px;font-size:.82rem;font-weight:600}
+    .topbar h1{margin:0;font-size:1.1rem}
+    .container{max-width:1160px;margin:18px auto 28px;padding:0 16px;display:grid;gap:16px}
+    .plots{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:0 4px 16px rgba(15,23,42,.05);overflow:hidden}
+    .card-head{padding:12px 16px;border-bottom:1px solid var(--border);font-weight:700;color:var(--primary);font-size:.94rem;font-variant-numeric:tabular-nums}
+    .canvas-box{width:100%;aspect-ratio:1.25/1;min-height:260px}
+    canvas{display:block;width:100%;height:100%}
+    .ctrl{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px;display:grid;grid-template-columns:1fr 1fr;gap:18px}
+    .slider-head{display:flex;justify-content:space-between;font-weight:700;font-size:.9rem;color:var(--primary);margin-bottom:4px}
+    input[type="range"]{width:100%;accent-color:var(--primary);cursor:pointer}
+    .note-box{background:#FFFDF7;border:1px solid #FDE68A;border-radius:12px;padding:12px 16px;font-size:.85rem;color:#574314}
+    @media(max-width:860px){.plots,.ctrl{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <a class="back-link" href="./index.html">← 返回目录</a>
+      <h1>课例 23：数列的函数视角——等差数列离散点列 (n, aₙ) 与 (n, Sₙ) 对照</h1>
+    </div>
+    <span style="font-size:.8rem;opacity:.86;">实心点：离散数列项 (n ∈ N*) · 虚线：连续参考模型</span>
+  </header>
+
+  <main class="container">
+    <section class="plots">
+      <div class="card">
+        <div id="h1" class="card-head">通项离散散点图 (n, aₙ)</div>
+        <div class="canvas-box"><canvas id="c1"></canvas></div>
+      </div>
+      <div class="card">
+        <div id="h2" class="card-head">前 n 项和散点图 (n, Sₙ)</div>
+        <div class="canvas-box"><canvas id="c2"></canvas></div>
+      </div>
+    </section>
+
+    <section class="ctrl">
+      <div>
+        <div class="slider-head"><span>首项 a₁（-10.0 ~ 15.0）</span><span id="vA1">9.0</span></div>
+        <input id="sA1" type="range" min="-10.0" max="15.0" step="0.5" value="9.0" />
+      </div>
+      <div>
+        <div class="slider-head"><span>公差 d（-4.00 ~ 4.00）</span><span id="vD">-2.00</span></div>
+        <input id="sD" type="range" min="-4.00" max="4.00" step="0.25" value="-2.00" />
+      </div>
+    </section>
+
+    <div class="note-box">
+      <strong>🔍 自主探究问题：</strong>保持 <strong>a₁ = 9.0, d = -2.00</strong>，对比左图 aₙ 何时从正变负，与右图 Sₙ 取最大值时的项数 n 之间有何联系？如果把 a₁ 调成 <strong>8.0</strong>（偶数），右图最大值会出现几个并列项？
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      const c1 = document.getElementById("c1"), ctx1 = c1.getContext("2d");
+      const c2 = document.getElementById("c2"), ctx2 = c2.getContext("2d");
+      const sA1 = document.getElementById("sA1"), sD = document.getElementById("sD");
+      const vA1 = document.getElementById("vA1"), vD = document.getElementById("vD"), h1 = document.getElementById("h1"), h2 = document.getElementById("h2");
+      const ns = [1,2,3,4,5,6,7,8,9,10,11,12];
+      let w1 = 460, hh1 = 340, w2 = 460, hh2 = 340;
+
+      function fit(c, ctx) {
+        const r = c.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(260, Math.floor(r.width)), h = Math.max(220, Math.floor(r.height));
+        c.width = w * dpr; c.height = h * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return [w, h];
+      }
+      function resize() { [w1, hh1] = fit(c1, ctx1); [w2, hh2] = fit(c2, ctx2); draw(); }
+
+      function renderChart(ctx, w, h, ys, contFn, dotCol, lineCol) {
+        ctx.clearRect(0, 0, w, h);
+        const pad = { l: 48, r: 16, t: 18, b: 32 };
+        const yVals = [...ys, 0];
+        let yMin = Math.min(...yVals), yMax = Math.max(...yVals);
+        const span = Math.max(4, yMax - yMin);
+        yMin -= span * 0.12; yMax += span * 0.12;
+
+        const toX = (n) => pad.l + (n / 12.6) * (w - pad.l - pad.r);
+        const toY = (y) => h - pad.b - ((y - yMin) / (yMax - yMin)) * (h - pad.t - pad.b);
+
+        ctx.strokeStyle = "#E8EEF6"; ctx.lineWidth = 1;
+        ns.forEach((n) => { ctx.beginPath(); ctx.moveTo(toX(n), pad.t); ctx.lineTo(toX(n), h - pad.b); ctx.stroke(); });
+        ctx.strokeStyle = "#64748B"; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(pad.l, toY(0)); ctx.lineTo(w - pad.r, toY(0)); ctx.stroke();
+        ctx.strokeRect(pad.l, pad.t, w - pad.l - pad.r, h - pad.t - pad.b);
+
+        ctx.fillStyle = "#64748B"; ctx.font = "11px system-ui,sans-serif";
+        ctx.textAlign = "center"; ctx.textBaseline = "top";
+        ns.forEach((n) => ctx.fillText(String(n), toX(n), h - pad.b + 6));
+        ctx.textAlign = "right"; ctx.textBaseline = "middle";
+        [yMin, 0, yMax].forEach((yv) => ctx.fillText(yv.toFixed(0), pad.l - 6, toY(yv)));
+
+        ctx.save();
+        ctx.beginPath(); ctx.rect(pad.l, pad.t, w - pad.l - pad.r, h - pad.t - pad.b); ctx.clip();
+
+        ctx.strokeStyle = lineCol; ctx.lineWidth = 1.8; ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        for (let i = 0; i <= 200; i++) {
+          const x = (i / 200) * 12.5;
+          const sx = toX(x), sy = toY(contFn(x));
+          if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+        }
+        ctx.stroke(); ctx.setLineDash([]);
+
+        ctx.fillStyle = dotCol;
+        ns.forEach((n, i) => {
+          ctx.beginPath(); ctx.arc(toX(n), toY(ys[i]), 5, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.restore();
+      }
+
+      function draw() {
+        const a1 = parseFloat(sA1.value), d = parseFloat(sD.value);
+        vA1.textContent = a1.toFixed(1); vD.textContent = d.toFixed(2);
+        const an = ns.map((n) => a1 + (n - 1) * d);
+        const sn = ns.map((n) => n * a1 + 0.5 * n * (n - 1) * d);
+        const maxSn = Math.max(...sn);
+        h1.textContent = `通项离散散点图 (n, aₙ) · a₁ = ${a1.toFixed(1)}, d = ${d.toFixed(2)}`;
+        h2.textContent = `前 n 项和散点图 (n, Sₙ) · 当前离散最大 Sₙ = ${maxSn.toFixed(1)}`;
+
+        renderChart(ctx1, w1, hh1, an, (x) => a1 + (x - 1) * d, "#1B4F72", "#AED6F1");
+        renderChart(ctx2, w2, hh2, sn, (x) => x * a1 + 0.5 * x * (x - 1) * d, "#C53030", "#F5B7B1");
+      }
+
+      [sA1, sD].forEach((el) => el.addEventListener("input", draw));
+      window.addEventListener("resize", resize);
+      resize();
+    })();
+  </script>
+</body>
+</html>
