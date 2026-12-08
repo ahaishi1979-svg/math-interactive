@@ -97,7 +97,35 @@
     .module-tag { font-size: 0.75rem; color: var(--muted); }
     .card h2 { margin: 5px 0 4px; font-size: 1rem; color: var(--primary); line-height: 1.35; }
     .card p { margin: 0; font-size: 0.83rem; color: var(--muted); }
-    .card-foot { display: flex; justify-content: flex-end; }
+    .card-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .copy-btn {
+      border: 1px solid var(--border);
+      background: #F8FAFD;
+      color: var(--muted);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: #EAF1FB; color: var(--primary); border-color: var(--primary-light); }
+    .search-wrap {
+      max-width: 560px;
+      margin: 18px auto 0;
+      padding: 0 16px;
+    }
+    .search-input {
+      width: 100%;
+      padding: 10px 16px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-family: inherit;
+      outline: none;
+      background: #fff;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .search-input:focus { border-color: var(--primary-light); box-shadow: 0 0 0 3px rgba(43, 84, 142, 0.14); }
     .go {
       background: var(--primary);
       color: #fff;
@@ -121,6 +149,10 @@
     <h1>高中数学交互实验空间（全书 24 课例）</h1>
     <p>《以验探理，以思促学》配套交互实验 · 恪守“防剧透、不替学生下结论”标尺，纯静态单文件零外部依赖，支持教室大屏与手机微信扫码秒开</p>
   </header>
+
+  <div class="search-wrap">
+    <input id="searchInput" class="search-input" type="search" placeholder="🔍 搜索课例编号、关键词或内容（如：导数、正方体、贝叶斯、课例 12）..." />
+  </div>
 
   <nav class="filter-bar" aria-label="板块筛选">
     <button class="filter-btn active" data-cat="all" type="button">全部课例 (24)</button>
@@ -309,11 +341,48 @@
     (() => {
       const btns = Array.from(document.querySelectorAll(".filter-btn"));
       const cards = Array.from(document.querySelectorAll(".card"));
+      const searchInput = document.getElementById("searchInput");
+      let activeCat = "all";
+
+      // 给每张卡片注入「复制链接」按钮，方便教师一键转发班级群
+      cards.forEach((card) => {
+        const foot = card.querySelector(".card-foot");
+        if (!foot) return;
+        const cp = document.createElement("button");
+        cp.type = "button";
+        cp.className = "copy-btn";
+        cp.textContent = "复制网址";
+        cp.addEventListener("click", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const url = new URL(card.getAttribute("href"), window.location.href).href;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(url).then(() => {
+              cp.textContent = "✓ 已复制";
+              setTimeout(() => { cp.textContent = "复制网址"; }, 1400);
+            });
+          } else {
+            prompt("请复制课例网址：", url);
+          }
+        });
+        foot.insertBefore(cp, foot.firstChild);
+      });
+
+      function applyFilter() {
+        const kw = (searchInput.value || "").trim().toLowerCase();
+        cards.forEach((c) => {
+          const catOk = activeCat === "all" || c.dataset.cat === activeCat;
+          const kwOk = !kw || c.textContent.toLowerCase().includes(kw);
+          c.classList.toggle("hidden", !(catOk && kwOk));
+        });
+      }
+
       btns.forEach((btn) => btn.addEventListener("click", () => {
-        const cat = btn.dataset.cat;
+        activeCat = btn.dataset.cat;
         btns.forEach((b) => b.classList.toggle("active", b === btn));
-        cards.forEach((c) => c.classList.toggle("hidden", cat !== "all" && c.dataset.cat !== cat));
+        applyFilter();
       }));
+      searchInput.addEventListener("input", applyFilter);
     })();
   </script>
 </body>
