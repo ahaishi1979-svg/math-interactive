@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>课例 11：数学建模——从“贷款到底要还多少钱”到递推模型</title>
+  <style>
+    :root{--primary:#1B365D;--accent:#C53030;--green:#27AE60;--bg:#F4F6FA;--card:#fff;--border:#DCE3EE;--text:#1E293B;--muted:#5B6B82}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+    .topbar{background:var(--primary);color:#fff;padding:13px 22px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+    .topbar-left{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+    .back-link{color:#fff;text-decoration:none;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.28);padding:4px 11px;border-radius:999px;font-size:.82rem;font-weight:600}
+    .topbar h1{margin:0;font-size:1.1rem}
+    .container{max-width:1160px;margin:18px auto 28px;padding:0 16px;display:grid;gap:16px}
+    .summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    .sum-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 18px;font-variant-numeric:tabular-nums}
+    .sum-title{font-weight:800;font-size:.96rem;margin-bottom:6px}
+    .sum-nums{display:flex;flex-wrap:wrap;gap:16px;font-size:.88rem;color:var(--muted)}
+    .sum-nums strong{color:var(--text);font-size:1.05rem}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:0 4px 16px rgba(15,23,42,.05);overflow:hidden}
+    .card-head{padding:12px 18px;border-bottom:1px solid var(--border);font-weight:700;color:var(--primary);font-size:.94rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+    .canvas-wrap{width:100%;aspect-ratio:16/8.2;min-height:320px;background:#fff}
+    canvas{display:block;width:100%;height:100%}
+    .sliders{padding:16px 18px;border-top:1px solid var(--border);background:#FAFCFF;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+    .slider-head{display:flex;justify-content:space-between;font-weight:700;font-size:.88rem;color:var(--primary);margin-bottom:4px}
+    input[type="range"]{width:100%;accent-color:var(--primary);cursor:pointer}
+    @media(max-width:860px){.summary-grid,.sliders{grid-template-columns:1fr}.canvas-wrap{aspect-ratio:4/3}}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <a class="back-link" href="./index.html">← 返回目录</a>
+      <h1>课例 11：房贷递推建模——等额本息与等额本金双轴动态对比</h1>
+    </div>
+    <span style="font-size:.8rem;opacity:.86;">左轴：当月还款额(元) · 右轴虚线：累计已还(万元)</span>
+  </header>
+
+  <main class="container">
+    <section class="summary-grid">
+      <div class="sum-card" style="border-left:4px solid #1B365D">
+        <div class="sum-title" style="color:#1B365D">方案 A：等额本息</div>
+        <div id="sumA" class="sum-nums">--</div>
+      </div>
+      <div class="sum-card" style="border-left:4px solid #C53030">
+        <div class="sum-title" style="color:#C53030">方案 B：等额本金</div>
+        <div id="sumB" class="sum-nums">--</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <span>逐月还款折线与累计支出曲线双轴对比</span>
+        <span id="crossTxt" style="color:var(--green)">交会月：--</span>
+      </div>
+      <div class="canvas-wrap"><canvas id="plot"></canvas></div>
+      <div class="sliders">
+        <div>
+          <div class="slider-head"><span>贷款总额 (万元)</span><span id="vP">210 万</span></div>
+          <input id="sP" type="range" min="10" max="500" step="5" value="210" />
+        </div>
+        <div>
+          <div class="slider-head"><span>年利率 (%)</span><span id="vR">4.2%</span></div>
+          <input id="sR" type="range" min="2.0" max="8.0" step="0.1" value="4.2" />
+        </div>
+        <div>
+          <div class="slider-head"><span>贷款年限 (年)</span><span id="vY">30 年</span></div>
+          <input id="sY" type="range" min="5" max="30" step="1" value="30" />
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById("plot");
+      const ctx = canvas.getContext("2d");
+      const sP = document.getElementById("sP"), sR = document.getElementById("sR"), sY = document.getElementById("sY");
+      const vP = document.getElementById("vP"), vR = document.getElementById("vR"), vY = document.getElementById("vY");
+      const sumA = document.getElementById("sumA"), sumB = document.getElementById("sumB"), crossTxt = document.getElementById("crossTxt");
+
+      let W = 900, H = 440;
+      const pad = { l: 64, r: 62, t: 22, b: 36 };
+
+      function resize() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = Math.max(300, Math.floor(rect.width));
+        H = Math.max(260, Math.floor(rect.height));
+        canvas.width = W * dpr; canvas.height = H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        draw();
+      }
+
+      function draw() {
+        const Pwan = parseFloat(sP.value), rateY = parseFloat(sR.value), years = parseInt(sY.value, 10);
+        vP.textContent = `${Pwan} 万`; vR.textContent = `${rateY.toFixed(1)}%`; vY.textContent = `${years} 年`;
+
+        const P = Pwan * 10000, r = (rateY / 100) / 12, n = years * 12;
+        const pow = Math.pow(1 + r, n);
+        const Ma = (P * r * pow) / (pow - 1);
+        const principal = P / n;
+
+        const payA = [], payB = [], cumA = [], cumB = [];
+        let cA = 0, cB = 0, crossM = n;
+        for (let m = 1; m <= n; m++) {
+          const pb = principal + (P - (m - 1) * principal) * r;
+          payA.push(Ma); payB.push(pb);
+          cA += Ma / 10000; cB += pb / 10000;
+          cumA.push(cA); cumB.push(cB);
+          if (crossM === n && pb <= Ma) crossM = m;
+        }
+
+        const intA = cumA[n - 1] - Pwan, intB = cumB[n - 1] - Pwan;
+        sumA.innerHTML = `<span>月供 <strong>${Math.round(Ma).toLocaleString()} 元</strong></span><span>总利息 <strong>${intA.toFixed(1)} 万</strong></span><span>总还款 <strong>${cumA[n-1].toFixed(1)} 万</strong></span>`;
+        sumB.innerHTML = `<span>首月 <strong>${Math.round(payB[0]).toLocaleString()} 元</strong> → 末月 <strong>${Math.round(payB[n-1]).toLocaleString()} 元</strong></span><span>总利息 <strong>${intB.toFixed(1)} 万</strong></span><span>总还款 <strong>${cumB[n-1].toFixed(1)} 万</strong></span>`;
+        crossTxt.textContent = `月供交会月：第 ${crossM} 期（约 ${(crossM / 12).toFixed(1)} 年）`;
+
+        ctx.clearRect(0, 0, W, H);
+        const maxPay = Math.max(Ma, payB[0]) * 1.12;
+        const maxCum = Math.max(cumA[n - 1], cumB[n - 1]) * 1.1;
+        const toX = (m) => pad.l + ((m - 1) / Math.max(1, n - 1)) * (W - pad.l - pad.r);
+        const toY1 = (v) => H - pad.b - (v / maxPay) * (H - pad.t - pad.b);
+        const toY2 = (v) => H - pad.b - (v / maxCum) * (H - pad.t - pad.b);
+
+        ctx.strokeStyle = "#E8EEF6"; ctx.lineWidth = 1;
+        for (let i = 1; i <= 4; i++) {
+          const sy = pad.t + (i / 5) * (H - pad.t - pad.b);
+          ctx.beginPath(); ctx.moveTo(pad.l, sy); ctx.lineTo(W - pad.r, sy); ctx.stroke();
+        }
+        ctx.strokeStyle = "#94A3B8";
+        ctx.strokeRect(pad.l, pad.t, W - pad.l - pad.r, H - pad.t - pad.b);
+
+        ctx.fillStyle = "rgba(174, 214, 241, 0.35)";
+        ctx.beginPath();
+        for (let i = 0; i < n; i++) { const sx = toX(i + 1), sy = toY2(cumA[i]); if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy); }
+        for (let i = n - 1; i >= 0; i--) ctx.lineTo(toX(i + 1), toY2(cumB[i]));
+        ctx.closePath(); ctx.fill();
+
+        [[cumA, "#1B365D"], [cumB, "#C53030"]].forEach(([arr, col]) => {
+          ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.setLineDash([3, 4]);
+          ctx.beginPath();
+          for (let i = 0; i < n; i++) { const sx = toX(i + 1), sy = toY2(arr[i]); if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy); }
+          ctx.stroke(); ctx.setLineDash([]);
+        });
+
+        ctx.strokeStyle = "#1B365D"; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(toX(1), toY1(Ma)); ctx.lineTo(toX(n), toY1(Ma)); ctx.stroke();
+
+        ctx.strokeStyle = "#C53030"; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(toX(1), toY1(payB[0])); ctx.lineTo(toX(n), toY1(payB[n - 1])); ctx.stroke();
+
+        const cx = toX(crossM);
+        ctx.strokeStyle = "#27AE60"; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]);
+        ctx.beginPath(); ctx.moveTo(cx, pad.t); ctx.lineTo(cx, H - pad.b); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = "#1E8449"; ctx.font = "bold 12px Microsoft YaHei,sans-serif"; ctx.textAlign = "left";
+        ctx.fillText(`第 ${crossM} 月`, Math.min(cx + 6, W - pad.r - 62), toY1(Ma) - 10);
+
+        ctx.fillStyle = "#64748B"; ctx.font = "11px system-ui,sans-serif";
+        for (let i = 0; i <= 5; i++) {
+          const yv1 = (i / 5) * maxPay, yv2 = (i / 5) * maxCum;
+          const sy = H - pad.b - (i / 5) * (H - pad.t - pad.b);
+          ctx.textAlign = "right"; ctx.textBaseline = "middle";
+          ctx.fillText(Math.round(yv1).toLocaleString(), pad.l - 6, sy);
+          ctx.textAlign = "left";
+          ctx.fillText(`${yv2.toFixed(0)}万`, W - pad.r + 6, sy);
+        }
+        ctx.textAlign = "center"; ctx.textBaseline = "top";
+        for (let i = 0; i <= 5; i++) {
+          const m = Math.round(1 + (i / 5) * (n - 1));
+          ctx.fillText(`${m}期`, toX(m), H - pad.b + 6);
+        }
+      }
+
+      [sP, sR, sY].forEach((el) => el.addEventListener("input", draw));
+      window.addEventListener("resize", resize);
+      resize();
+    })();
+  </script>
+</body>
+</html>

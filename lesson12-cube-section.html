@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>课例 12：立体几何中的截面探究——单位正方体 3D 动态截面</title>
+  <style>
+    :root{--primary:#1B365D;--accent:#C53030;--bg:#F4F6FA;--card:#fff;--border:#DCE3EE;--text:#1E293B;--muted:#5B6B82}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+    .topbar{background:var(--primary);color:#fff;padding:13px 22px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+    .topbar-left{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+    .back-link{color:#fff;text-decoration:none;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.28);padding:4px 11px;border-radius:999px;font-size:.82rem;font-weight:600}
+    .topbar h1{margin:0;font-size:1.1rem}
+    .container{max-width:1140px;margin:18px auto 28px;padding:0 16px;display:grid;grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr);gap:18px;align-items:start}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:0 4px 16px rgba(15,23,42,.05);overflow:hidden}
+    .card-head{padding:12px 18px;border-bottom:1px solid var(--border);font-weight:700;color:var(--primary);font-size:.96rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+    .canvas-wrap{width:100%;aspect-ratio:1/1;max-height:540px;background:#FAFCFF;touch-action:none}
+    canvas{display:block;width:100%;height:100%;cursor:grab}
+    canvas:active{cursor:grabbing}
+    .panel{padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+    .section-title{font-weight:700;color:var(--primary);font-size:.9rem;margin-bottom:4px}
+    .presets{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .preset-btn{border:1px solid var(--border);background:#F8FAFD;color:var(--text);border-radius:9px;padding:8px 6px;font-size:.82rem;font-weight:700;cursor:pointer}
+    .preset-btn.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+    .slider-head{display:flex;justify-content:space-between;font-weight:700;font-size:.86rem;color:var(--primary);margin-bottom:2px}
+    input[type="range"]{width:100%;accent-color:var(--primary);cursor:pointer}
+    .badge-cnt{background:#FEE2E2;color:#991B1B;padding:3px 10px;border-radius:999px;font-size:.84rem;font-weight:800}
+    .note-box{background:#FFFDF7;border:1px solid #FDE68A;border-radius:10px;padding:12px 14px;font-size:.84rem;color:#574314}
+    @media(max-width:860px){.container{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <a class="back-link" href="./index.html">← 返回目录</a>
+      <h1>课例 12：立体几何中的截面探究——单位正方体 3D 动态截面</h1>
+    </div>
+    <span style="font-size:.8rem;opacity:.86;">鼠标 / 手指在画布上拖拽可自由 360° 旋转 3D 视角</span>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <div class="card-head">
+        <span>正方体三维动态截面（平面 nx·x + ny·y + nz·z = d）</span>
+        <span id="cntBadge" class="badge-cnt">当前交点 / 边数：6</span>
+      </div>
+      <div class="canvas-wrap"><canvas id="stage"></canvas></div>
+    </section>
+
+    <aside class="card panel">
+      <div>
+        <div class="section-title">1. 四组经典截面预设</div>
+        <div class="presets">
+          <button class="preset-btn active" data-p="0" type="button">预设 1：过六棱中点</button>
+          <button class="preset-btn" data-p="1" type="button">预设 2：过对棱截面</button>
+          <button class="preset-btn" data-p="2" type="button">预设 3：切一角三角</button>
+          <button class="preset-btn" data-p="3" type="button">预设 4：斜切五边形</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">2. 自由调节截平面法向量与平移量</div>
+        <div class="slider-head"><span>法向量 nx</span><span id="vA">1.00</span></div>
+        <input id="sA" type="range" min="-1.5" max="1.5" step="0.05" value="1.0" />
+        <div class="slider-head"><span>法向量 ny</span><span id="vB">1.00</span></div>
+        <input id="sB" type="range" min="-1.5" max="1.5" step="0.05" value="1.0" />
+        <div class="slider-head"><span>法向量 nz</span><span id="vC">1.00</span></div>
+        <input id="sC" type="range" min="-1.5" max="1.5" step="0.05" value="1.0" />
+        <div class="slider-head"><span>平移量 d</span><span id="vD">1.50</span></div>
+        <input id="sD" type="range" min="-1.5" max="3.0" step="0.05" value="1.5" />
+      </div>
+
+      <div class="note-box">
+        <strong>🔍 自主探究问题：</strong>依次切换 4 个预设并拖拽旋转观察截面多边形的边数与对边平行关系；尝试微调法向量与平移量，能否截出七边形？为什么正方体截面最多有几条边？
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById("stage");
+      const ctx = canvas.getContext("2d");
+      const sA = document.getElementById("sA"), sB = document.getElementById("sB"), sC = document.getElementById("sC"), sD = document.getElementById("sD");
+      const vA = document.getElementById("vA"), vB = document.getElementById("vB"), vC = document.getElementById("vC"), vD = document.getElementById("vD");
+      const cntBadge = document.getElementById("cntBadge");
+      const presetBtns = Array.from(document.querySelectorAll(".preset-btn"));
+
+      const PRESETS = [
+        [1.0, 1.0, 1.0, 1.5],
+        [1.0, 1.0, 0.0, 1.0],
+        [1.0, 1.0, 1.0, 0.7],
+        [1.0, 0.8, 0.6, 1.35]
+      ];
+
+      const V = [];
+      for (const x of [0, 1]) for (const y of [0, 1]) for (const z of [0, 1]) V.push([x, y, z]);
+      const EDGES = [];
+      for (let i = 0; i < 8; i++) for (let j = i + 1; j < 8; j++) {
+        const diff = Math.abs(V[i][0] - V[j][0]) + Math.abs(V[i][1] - V[j][1]) + Math.abs(V[i][2] - V[j][2]);
+        if (diff === 1) EDGES.push([i, j]);
+      }
+
+      let yaw = -0.68, pitch = 0.42, dragging = false, lastX = 0, lastY = 0;
+      let W = 520, H = 520;
+
+      function resize() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = Math.max(280, Math.floor(rect.width));
+        H = Math.max(280, Math.floor(rect.height));
+        canvas.width = W * dpr; canvas.height = H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        draw();
+      }
+
+      function project(pt) {
+        const x = pt[0] - 0.5, y = pt[1] - 0.5, z = pt[2] - 0.5;
+        const cy = Math.cos(yaw), sy = Math.sin(yaw);
+        const cp = Math.cos(pitch), sp = Math.sin(pitch);
+        const x1 = x * cy - y * sy;
+        const y1 = x * sy + y * cy;
+        const y2 = y1 * cp - z * sp;
+        const z2 = y1 * sp + z * cp;
+        const sc = Math.min(W, H) * 0.44;
+        const persp = 4.2 / (4.2 - y2);
+        return { sx: W / 2 + x1 * sc * persp, sy: H / 2 - z2 * sc * persp, depth: y2 };
+      }
+
+      function getSection(nx, ny, nz, d) {
+        const norm = Math.hypot(nx, ny, nz);
+        if (norm < 1e-4) { nx = 1; ny = 0; nz = 0; }
+        const pts = [];
+        for (const [i, j] of EDGES) {
+          const p1 = V[i], p2 = V[j];
+          const f1 = nx * p1[0] + ny * p1[1] + nz * p1[2] - d;
+          const f2 = nx * p2[0] + ny * p2[1] + nz * p2[2] - d;
+          if (Math.abs(f1) < 1e-7) pts.push([...p1]);
+          if (Math.abs(f2) < 1e-7) pts.push([...p2]);
+          if (f1 * f2 < 0) {
+            const t = f1 / (f1 - f2);
+            pts.push([p1[0] + t * (p2[0] - p1[0]), p1[1] + t * (p2[1] - p1[1]), p1[2] + t * (p2[2] - p1[2])]);
+          }
+        }
+        const uniq = [];
+        for (const p of pts) {
+          if (!uniq.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 1e-4)) uniq.push(p);
+        }
+        if (uniq.length < 3) return uniq;
+        const c = [0, 0, 0];
+        uniq.forEach((p) => { c[0] += p[0]; c[1] += p[1]; c[2] += p[2]; });
+        c[0] /= uniq.length; c[1] /= uniq.length; c[2] /= uniq.length;
+        const nLen = Math.hypot(nx, ny, nz) || 1;
+        const nu = [nx / nLen, ny / nLen, nz / nLen];
+        let u = [uniq[0][0] - c[0], uniq[0][1] - c[1], uniq[0][2] - c[2]];
+        const uLen = Math.hypot(u[0], u[1], u[2]) || 1;
+        u = [u[0] / uLen, u[1] / uLen, u[2] / uLen];
+        const v = [nu[1] * u[2] - nu[2] * u[1], nu[2] * u[0] - nu[0] * u[2], nu[0] * u[1] - nu[1] * u[0]];
+        uniq.sort((p, q) => {
+          const ap = Math.atan2((p[0]-c[0])*v[0]+(p[1]-c[1])*v[1]+(p[2]-c[2])*v[2], (p[0]-c[0])*u[0]+(p[1]-c[1])*u[1]+(p[2]-c[2])*u[2]);
+          const aq = Math.atan2((q[0]-c[0])*v[0]+(q[1]-c[1])*v[1]+(q[2]-c[2])*v[2], (q[0]-c[0])*u[0]+(q[1]-c[1])*u[1]+(q[2]-c[2])*u[2]);
+          return ap - aq;
+        });
+        return uniq;
+      }
+
+      function draw() {
+        const nx = parseFloat(sA.value), ny = parseFloat(sB.value), nz = parseFloat(sC.value), d = parseFloat(sD.value);
+        vA.textContent = nx.toFixed(2); vB.textContent = ny.toFixed(2); vC.textContent = nz.toFixed(2); vD.textContent = d.toFixed(2);
+
+        ctx.clearRect(0, 0, W, H);
+        const projV = V.map(project);
+
+        const o = project([0, 0, 0]);
+        [[[1.25, 0, 0], "x", "#94A3B8"], [[0, 1.25, 0], "y", "#94A3B8"], [[0, 0, 1.25], "z", "#94A3B8"]].forEach(([pt, lbl, col]) => {
+          const p = project(pt);
+          ctx.strokeStyle = col; ctx.lineWidth = 1.1; ctx.setLineDash([4, 4]);
+          ctx.beginPath(); ctx.moveTo(o.sx, o.sy); ctx.lineTo(p.sx, p.sy); ctx.stroke(); ctx.setLineDash([]);
+          ctx.fillStyle = "#64748B"; ctx.font = "bold 12px system-ui,sans-serif"; ctx.fillText(lbl, p.sx + 4, p.sy);
+        });
+
+        ctx.strokeStyle = "#1B365D"; ctx.lineWidth = 1.8;
+        EDGES.forEach(([i, j]) => {
+          ctx.beginPath(); ctx.moveTo(projV[i].sx, projV[i].sy); ctx.lineTo(projV[j].sx, projV[j].sy); ctx.stroke();
+        });
+
+        const poly = getSection(nx, ny, nz, d);
+        cntBadge.textContent = `当前交点 / 边数：${poly.length}`;
+        if (poly.length >= 3) {
+          const pp = poly.map(project);
+          ctx.fillStyle = "rgba(231, 76, 60, 0.42)";
+          ctx.strokeStyle = "#922B21";
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          pp.forEach((p, idx) => { if (idx === 0) ctx.moveTo(p.sx, p.sy); else ctx.lineTo(p.sx, p.sy); });
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+
+          ctx.fillStyle = "#922B21";
+          pp.forEach((p) => { ctx.beginPath(); ctx.arc(p.sx, p.sy, 4.5, 0, Math.PI * 2); ctx.fill(); });
+        }
+      }
+
+      [sA, sB, sC, sD].forEach((el) => el.addEventListener("input", () => { presetBtns.forEach((b) => b.classList.remove("active")); draw(); }));
+      presetBtns.forEach((btn) => btn.addEventListener("click", () => {
+        const k = parseInt(btn.dataset.p, 10);
+        const [a, b, c, d] = PRESETS[k];
+        sA.value = a; sB.value = b; sC.value = c; sD.value = d;
+        presetBtns.forEach((x, i) => x.classList.toggle("active", i === k));
+        draw();
+      }));
+
+      canvas.addEventListener("pointerdown", (e) => { dragging = true; lastX = e.clientX; lastY = e.clientY; canvas.setPointerCapture(e.pointerId); });
+      canvas.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        yaw += (e.clientX - lastX) * 0.01;
+        pitch = Math.max(-1.3, Math.min(1.3, pitch + (e.clientY - lastY) * 0.01));
+        lastX = e.clientX; lastY = e.clientY;
+        draw();
+      });
+      canvas.addEventListener("pointerup", () => { dragging = false; });
+      window.addEventListener("resize", resize);
+      resize();
+    })();
+  </script>
+</body>
+</html>

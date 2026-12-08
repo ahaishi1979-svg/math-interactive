@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>课例 8：正态分布与数据拟合——从真实数据到密度函数结构</title>
+  <style>
+    :root{--primary:#1B365D;--accent:#C53030;--bg:#F4F6FA;--card:#fff;--border:#DCE3EE;--text:#1E293B;--muted:#5B6B82}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+    .topbar{background:var(--primary);color:#fff;padding:13px 22px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+    .topbar-left{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+    .back-link{color:#fff;text-decoration:none;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.28);padding:4px 11px;border-radius:999px;font-size:.82rem;font-weight:600}
+    .topbar h1{margin:0;font-size:1.1rem}
+    .container{max-width:1140px;margin:18px auto 28px;padding:0 16px;display:grid;grid-template-columns:minmax(0,1.75fr) minmax(290px,1fr);gap:18px;align-items:start}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:0 4px 16px rgba(15,23,42,.05);overflow:hidden}
+    .card-head{padding:12px 18px;border-bottom:1px solid var(--border);font-weight:700;color:var(--primary);font-size:.96rem}
+    .canvas-wrap{width:100%;aspect-ratio:16/10;min-height:330px;background:#fff}
+    canvas{display:block;width:100%;height:100%}
+    .panel{padding:16px 18px;display:flex;flex-direction:column;gap:14px}
+    .slider-head{display:flex;justify-content:space-between;font-weight:700;font-size:.9rem;color:var(--primary);margin-bottom:4px}
+    input[type="range"]{width:100%;accent-color:var(--primary);cursor:pointer}
+    .metrics{background:#F8FAFD;border:1px solid var(--border);border-radius:10px;padding:12px 14px;font-size:.88rem;font-variant-numeric:tabular-nums}
+    .m-row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed #E2E8F0}
+    .m-row:last-child{border-bottom:none}
+    .note-box{background:#FFFDF7;border:1px solid #FDE68A;border-radius:10px;padding:12px 14px;font-size:.84rem;color:#574314}
+    .btn{border:1px solid var(--border);background:#fff;color:var(--primary);border-radius:8px;padding:7px 12px;font-weight:700;cursor:pointer}
+    @media(max-width:860px){.container{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <a class="back-link" href="./index.html">← 返回目录</a>
+      <h1>课例 8：正态分布与数据拟合——样本频率直方图与密度曲线联动</h1>
+    </div>
+    <span style="font-size:.8rem;opacity:.86;">500 名高中生身高样本 · 阴影区：[μ - σ, μ + σ]</span>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <div class="card-head">样本频率直方图与正态密度曲线参数拟合观察</div>
+      <div class="canvas-wrap"><canvas id="plot"></canvas></div>
+    </section>
+
+    <aside class="card panel">
+      <div>
+        <div class="slider-head"><span>参数 μ</span><span id="vMu">170.0</span></div>
+        <input id="sMu" type="range" min="160.0" max="185.0" step="0.2" value="170.0" />
+      </div>
+      <div>
+        <div class="slider-head"><span>参数 σ</span><span id="vSg">6.0</span></div>
+        <input id="sSg" type="range" min="2.0" max="12.0" step="0.2" value="6.0" />
+      </div>
+      <button id="btnReset" class="btn" type="button">重置参数 (μ=170.0, σ=6.0)</button>
+
+      <div class="metrics">
+        <div class="m-row"><span style="color:var(--muted)">当前参数 (μ, σ)</span><strong id="mParam">(170.0, 6.0)</strong></div>
+        <div class="m-row"><span style="color:var(--muted)">峰值高度 f(μ)</span><strong id="mPeak" style="color:var(--accent)">0.0665</strong></div>
+        <div class="m-row"><span style="color:var(--muted)">[μ-σ, μ+σ] 阴影面积</span><strong id="mA1" style="color:var(--primary)">0.6827</strong></div>
+        <div class="m-row"><span style="color:var(--muted)">[μ-2σ, μ+2σ] 面积</span><strong id="mA2">0.9545</strong></div>
+      </div>
+
+      <div class="note-box">
+        <strong>🔍 自主探究问题：</strong>分别独立拖动参数 <strong>μ</strong> 与 <strong>σ</strong>，观察曲线的对称轴位置、峰值高度及宽度如何变化；无论怎样调节 μ 和 σ，红色阴影区 <strong>[μ-σ, μ+σ] 的面积</strong> 有什么惊人特征？
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById("plot");
+      const ctx = canvas.getContext("2d");
+      const sMu = document.getElementById("sMu"), sSg = document.getElementById("sSg");
+      const vMu = document.getElementById("vMu"), vSg = document.getElementById("vSg");
+      const mParam = document.getElementById("mParam"), mPeak = document.getElementById("mPeak"), mA1 = document.getElementById("mA1"), mA2 = document.getElementById("mA2");
+
+      let seed = 2026;
+      const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+      const heights = [];
+      for (let i = 0; i < 500; i++) {
+        const u1 = Math.max(1e-7, rand()), u2 = rand();
+        const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+        heights.push(172.0 + 5.5 * z);
+      }
+
+      const xMin = 150, xMax = 195, yMax = 0.13, nBins = 22;
+      const binW = (xMax - xMin) / nBins;
+      const counts = new Array(nBins).fill(0);
+      heights.forEach((h) => {
+        const idx = Math.floor((h - xMin) / binW);
+        if (idx >= 0 && idx < nBins) counts[idx]++;
+      });
+      const densities = counts.map((c) => c / (heights.length * binW));
+
+      const pdf = (x, mu, sg) => (1 / (Math.sqrt(2 * Math.PI) * sg)) * Math.exp(-0.5 * ((x - mu) / sg) ** 2);
+      function trapz(a, b, mu, sg, steps = 200) {
+        let s = 0, dx = (b - a) / steps;
+        for (let i = 0; i < steps; i++) {
+          const x1 = a + i * dx, x2 = x1 + dx;
+          s += 0.5 * (pdf(x1, mu, sg) + pdf(x2, mu, sg)) * dx;
+        }
+        return s;
+      }
+
+      let W = 720, H = 450;
+      const pad = { l: 54, r: 20, t: 18, b: 36 };
+      const toX = (x) => pad.l + ((x - xMin) / (xMax - xMin)) * (W - pad.l - pad.r);
+      const toY = (y) => H - pad.b - (y / yMax) * (H - pad.t - pad.b);
+
+      function resize() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = Math.max(300, Math.floor(rect.width));
+        H = Math.max(260, Math.floor(rect.height));
+        canvas.width = W * dpr; canvas.height = H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        draw();
+      }
+
+      function draw() {
+        const mu = parseFloat(sMu.value), sg = parseFloat(sSg.value);
+        vMu.textContent = mu.toFixed(1); vSg.textContent = sg.toFixed(1);
+        ctx.clearRect(0, 0, W, H);
+
+        ctx.strokeStyle = "#E8EEF6"; ctx.lineWidth = 1;
+        for (let gx = 155; gx <= 190; gx += 5) {
+          ctx.beginPath(); ctx.moveTo(toX(gx), pad.t); ctx.lineTo(toX(gx), H - pad.b); ctx.stroke();
+        }
+        for (let gy = 0.02; gy <= 0.121; gy += 0.02) {
+          ctx.beginPath(); ctx.moveTo(pad.l, toY(gy)); ctx.lineTo(W - pad.r, toY(gy)); ctx.stroke();
+        }
+
+        ctx.fillStyle = "rgba(174, 214, 241, 0.72)";
+        ctx.strokeStyle = "#2E86C1";
+        ctx.lineWidth = 1;
+        for (let i = 0; i < nBins; i++) {
+          const bx = toX(xMin + i * binW);
+          const bw = toX(xMin + (i + 1) * binW) - bx;
+          const by = toY(densities[i]);
+          ctx.fillRect(bx, by, bw, H - pad.b - by);
+          ctx.strokeRect(bx, by, bw, H - pad.b - by);
+        }
+
+        ctx.save();
+        ctx.beginPath(); ctx.rect(pad.l, pad.t, W - pad.l - pad.r, H - pad.t - pad.b); ctx.clip();
+        ctx.fillStyle = "rgba(231, 76, 60, 0.25)";
+        ctx.beginPath();
+        const a1 = Math.max(xMin, mu - sg), b1 = Math.min(xMax, mu + sg);
+        ctx.moveTo(toX(a1), toY(0));
+        for (let i = 0; i <= 120; i++) {
+          const x = a1 + (i / 120) * (b1 - a1);
+          ctx.lineTo(toX(x), toY(pdf(x, mu, sg)));
+        }
+        ctx.lineTo(toX(b1), toY(0));
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = "#C53030"; ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        for (let i = 0; i <= 360; i++) {
+          const x = xMin + (i / 360) * (xMax - xMin);
+          const sx = toX(x), sy = toY(pdf(x, mu, sg));
+          if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.strokeStyle = "#64748B"; ctx.lineWidth = 1.3;
+        ctx.strokeRect(pad.l, pad.t, W - pad.l - pad.r, H - pad.t - pad.b);
+        ctx.fillStyle = "#64748B"; ctx.font = "11px system-ui,sans-serif";
+        ctx.textAlign = "center"; ctx.textBaseline = "top";
+        for (let gx = 150; gx <= 195; gx += 5) ctx.fillText(String(gx), toX(gx), H - pad.b + 6);
+        ctx.textAlign = "right"; ctx.textBaseline = "middle";
+        for (let gy = 0; gy <= 0.121; gy += 0.02) ctx.fillText(gy.toFixed(2), pad.l - 6, toY(gy));
+
+        mParam.textContent = `(${mu.toFixed(1)}, ${sg.toFixed(1)})`;
+        mPeak.textContent = pdf(mu, mu, sg).toFixed(4);
+        mA1.textContent = trapz(mu - sg, mu + sg, mu, sg).toFixed(4);
+        mA2.textContent = trapz(mu - 2 * sg, mu + 2 * sg, mu, sg).toFixed(4);
+      }
+
+      sMu.addEventListener("input", draw);
+      sSg.addEventListener("input", draw);
+      document.getElementById("btnReset").addEventListener("click", () => { sMu.value = "170.0"; sSg.value = "6.0"; draw(); });
+      window.addEventListener("resize", resize);
+      resize();
+    })();
+  </script>
+</body>
+</html>
